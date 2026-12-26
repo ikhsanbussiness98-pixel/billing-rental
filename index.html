@@ -1,17 +1,21 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Billing Rental PS</title>
+<title>Billing Rental PS + Cafe</title>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <style>
 body{font-family:Arial;background:#111;color:#fff;margin:0;padding:16px}
-input,button{padding:12px;border-radius:10px;border:0;font-size:16px}
+input,button,select{padding:11px;border-radius:10px;border:0;font-size:15px;margin:3px}
 button{background:#2563eb;color:#fff;font-weight:bold;cursor:pointer}
-.stop{background:#dc2626}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.stop{background:#dc2626}.edit{background:#d97706}.abu{background:#475569}.hijau{background:#16a34a}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
 .card{background:#222;padding:16px;border-radius:14px;text-align:center}
-.on{outline:3px solid #22c55e}.timer{font-size:28px;font-weight:bold;margin:10px}
+.on{outline:3px solid #22c55e}.timer{font-size:30px;font-weight:bold;margin:10px}
+.box{background:#222;padding:14px;border-radius:14px;margin:14px 0}
+.item{display:flex;justify-content:space-between;align-items:center;background:#111;padding:6px 10px;border-radius:8px;margin:5px 0;font-size:14px;text-align:left}
+.total{color:#facc15;font-weight:bold;font-size:18px}
 #login{max-width:340px;margin:60px auto;display:grid;gap:10px}
 </style></head><body>
 <div id="login">
@@ -22,14 +26,20 @@ button{background:#2563eb;color:#fff;font-weight:bold;cursor:pointer}
 <p id="err" style="color:#f87171"></p>
 </div>
 <div id="app" style="display:none">
-<h2>🎮 Billing Rental PS</h2>
-<p><span id="user"></span> <button onclick="auth.signOut()">Keluar</button></p>
+<h2>🎮 Billing Rental PS + Cafe</h2>
+<p><span id="user"></span> <button class="abu" onclick="auth.signOut()">Keluar</button></p>
 <h3>Pendapatan hari ini: <span id="total">Rp0</span></h3>
+
+<div class="box"><h3>☕ Menu Cafe</h3>
+<input id="menuNama" placeholder="Nama menu, cth: Indomie Goreng">
+<input id="menuHarga" type="number" placeholder="Harga">
+<button class="hijau" onclick="simpanMenu()">Simpan Menu</button>
+<div id="daftarMenu"></div></div>
+
 <div class="grid" id="grid"></div>
 <h3>Riwayat Terakhir</h3><div id="riwayat"></div>
 </div>
 <script>
-const TARIF=6000, JUMLAH_TV=10;
 firebase.initializeApp({
 apiKey:"AIzaSyD_rMgg5T2OeBIHzpvZjOUZbNEoa_XTZqY",
 authDomain:"billing-rental-ps-889b5.firebaseapp.com",
@@ -39,8 +49,16 @@ messagingSenderId:"497621564397",
 appId:"1:497621564397:web:d686b43d506ab0242e05e4"
 });
 const auth=firebase.auth(), db=firebase.firestore();
-let sesi={}, nama="";
+const DEFAULT_UNIT=[
+{ps:"PS3",tarif:5000},{ps:"PS3",tarif:5000},{ps:"PS3",tarif:5000},{ps:"PS3",tarif:5000},{ps:"PS3",tarif:5000},
+{ps:"PS4",tarif:8000},{ps:"PS3",tarif:5000},{ps:"PS3",tarif:5000},{ps:"PS4",tarif:10000},{ps:"PS4",tarif:10000}];
+const DEFAULT_MENU=[
+{nama:"Indomie Goreng",harga:10000},{nama:"Indomie Rebus",harga:10000},
+{nama:"Kopi",harga:5000},{nama:"Es Teh",harga:5000},{nama:"Air Mineral",harga:3000}];
+let sesi={}, nama="", units=DEFAULT_UNIT, menus=DEFAULT_MENU, editMenuIdx=-1, dengarSudah=false;
 const rp=n=>"Rp"+Math.round(n).toLocaleString("id-ID");
+const cafeTotal=s=>(s.cafe||[]).reduce((a,b)=>a+b.harga*b.qty,0);
+
 function login(){
 auth.signInWithEmailAndPassword(email.value.trim(),pass.value)
 .catch(e=>err.textContent="Email / password salah");
@@ -51,52 +69,104 @@ document.getElementById("app").style.display=u?"block":"none";
 if(!u)return;
 nama=u.email.split("@")[0].toUpperCase();
 user.textContent="Login: "+nama;
-buatGrid(); dengar();
+if(!dengarSudah){dengarSudah=true;dengar();}
 });
-function buatGrid(){
-grid.innerHTML="";
-for(let i=1;i<=JUMLAH_TV;i++){
-grid.innerHTML+=`<div class="card" id="card${i}"><b>TV ${i}</b><div class="timer" id="t${i}">00:00:00</div><div id="b${i}"></div><br><button id="btn${i}" onclick="toggle(${i})">MULAI</button></div>`;
-}
-}
 function dengar(){
 db.collection("sesi").onSnapshot(s=>{
-sesi={}; s.forEach(d=>sesi[d.id]=d.data()); gambar();
+sesi={};s.forEach(d=>sesi[d.id]=d.data());gambar();
 });
-const awal=new Date(); awal.setHours(0,0,0,0);
+db.collection("pengaturan").doc("unit").onSnapshot(d=>{
+if(d.exists&&d.data().items)units=d.data().items;gambar();
+});
+db.collection("pengaturan").doc("menu").onSnapshot(d=>{
+if(d.exists&&d.data().items)menus=d.data().items;gambarMenu();gambar();
+});
+const awal=new Date();awal.setHours(0,0,0,0);
 db.collection("transaksi").where("selesai",">=",awal.getTime())
 .onSnapshot(s=>{
 let tot=0,html="";
 s.forEach(d=>{let x=d.data();tot+=x.bayar;
-html=`<p>TV ${x.tv} • ${x.menit} menit • ${rp(x.bayar)} • ${x.operator}</p>`+html;});
-total.textContent=rp(tot); riwayat.innerHTML=html||"Belum ada";
+html=`<p>TV ${x.tv} ${x.ps||""} • ${x.menit} menit • ${rp(x.bayar)}${x.cafeTotal?" (cafe "+rp(x.cafeTotal)+")":""} • ${x.operator}</p>`+html;});
+total.textContent=rp(tot);riwayat.innerHTML=html||"Belum ada";
 });
 }
-function gambar(){
-for(let i=1;i<=JUMLAH_TV;i++){
-let on=!!sesi[i], btn=document.getElementById("btn"+i);
-document.getElementById("card"+i).className="card"+(on?" on":"");
-btn.textContent=on?"STOP":"MULAI"; btn.className=on?"stop":"";
+function gambarMenu(){
+daftarMenu.innerHTML=menus.map((m,i)=>
+`<div class="item"><span>${m.nama} - ${rp(m.harga)}</span><span>
+<button class="edit" onclick="editMenu(${i})">Edit</button>
+<button class="abu" onclick="hapusMenu(${i})">Hapus</button></span></div>`).join("")||"Belum ada menu";
 }
+async function simpanMenu(){
+if(!menuNama.value||!menuHarga.value)return alert("Isi nama dan harga menu");
+let d={nama:menuNama.value.trim(),harga:+menuHarga.value};
+if(editMenuIdx>=0)menus[editMenuIdx]=d;else menus.push(d);
+editMenuIdx=-1;menuNama.value="";menuHarga.value="";
+await db.collection("pengaturan").doc("menu").set({items:menus});
+}
+function editMenu(i){editMenuIdx=i;menuNama.value=menus[i].nama;menuHarga.value=menus[i].harga;window.scrollTo(0,0);}
+async function hapusMenu(i){
+if(!confirm("Hapus menu "+menus[i].nama+"?"))return;
+menus.splice(i,1);
+await db.collection("pengaturan").doc("menu").set({items:menus});
+}
+async function editUnit(i){
+let ps=prompt("Pilihan PS untuk TV "+i+" (PS3/PS4/PS5):",units[i-1].ps);if(!ps)return;
+let tarif=prompt("Tarif per jam TV "+i+":",units[i-1].tarif);if(!tarif)return;
+units[i-1]={ps:ps.toUpperCase(),tarif:+tarif};
+await db.collection("pengaturan").doc("unit").set({items:units});
+}
+function gambar(){
+grid.innerHTML=units.map((u,idx)=>{
+let i=idx+1,s=sesi[i],on=!!s;
+let ps=on?(s.ps||u.ps):u.ps, tarif=on?(s.tarif||u.tarif):u.tarif;
+return `<div class="card ${on?"on":""}">
+<b style="font-size:19px">TV ${i} • ${ps}</b><br>${rp(tarif)}/jam
+<button class="edit" onclick="editUnit(${i})">✏️ Edit</button>
+<div class="timer" id="t${i}">00:00:00</div>
+<div id="b${i}"></div>
+${on?(s.cafe||[]).map((c,ci)=>`<div class="item"><span>${c.nama} x${c.qty}</span>
+<span>${rp(c.harga*c.qty)} <button class="abu" onclick="kurangCafe(${i},${ci})">-</button></span></div>`).join(""):""}
+${on?`<select id="cafe${i}">${menus.map((m,mi)=>`<option value="${mi}">${m.nama} - ${rp(m.harga)}</option>`).join("")}</select>
+<button class="hijau" onclick="tambahCafe(${i})">+ Cafe</button><br>`:""}
+<br><button class="${on?"stop":""}" onclick="toggle(${i})">${on?"STOP":"MULAI"}</button>
+</div>`;}).join("");
+}
+async function tambahCafe(i){
+let m=menus[document.getElementById("cafe"+i).value];if(!m)return;
+let cafe=[...(sesi[i].cafe||[])];
+let ada=cafe.find(c=>c.nama==m.nama);
+if(ada)ada.qty++;else cafe.push({nama:m.nama,harga:m.harga,qty:1});
+await db.collection("sesi").doc(""+i).update({cafe});
+}
+async function kurangCafe(i,ci){
+let cafe=[...(sesi[i].cafe||[])];
+cafe[ci].qty--;if(cafe[ci].qty<1)cafe.splice(ci,1);
+await db.collection("sesi").doc(""+i).update({cafe});
 }
 async function toggle(i){
 if(!sesi[i]){
-await db.collection("sesi").doc(""+i).set({mulai:Date.now(),operator:nama});
+await db.collection("sesi").doc(""+i).set({
+mulai:Date.now(),operator:nama,ps:units[i-1].ps,tarif:units[i-1].tarif,cafe:[]});
 }else{
-let menit=Math.max(1,Math.ceil((Date.now()-sesi[i].mulai)/60000));
-let bayar=menit/60*TARIF;
-if(!confirm(`TV ${i}\n${menit} menit\nBayar ${rp(bayar)}`))return;
-await db.collection("transaksi").add({tv:i,menit,bayar,operator:nama,selesai:Date.now()});
+let s=sesi[i],tarif=s.tarif||units[i-1].tarif;
+let menit=Math.max(1,Math.ceil((Date.now()-s.mulai)/60000));
+let billing=menit/60*tarif, cafe=cafeTotal(s), bayar=billing+cafe;
+if(!confirm(`TV ${i} ${s.ps||""}\n${menit} menit\nBilling ${rp(billing)}\nCafe ${rp(cafe)}\nTOTAL BAYAR ${rp(bayar)}`))return;
+await db.collection("transaksi").add({tv:i,ps:s.ps||"",tarif,menit,
+billing,cafeTotal:cafe,cafe:s.cafe||[],bayar,operator:nama,selesai:Date.now()});
 await db.collection("sesi").doc(""+i).delete();
 }
 }
 setInterval(()=>{
-for(let i=1;i<=JUMLAH_TV;i++){
-let el=document.getElementById("t"+i); if(!el)continue;
-if(!sesi[i]){el.textContent="00:00:00";document.getElementById("b"+i).textContent="";continue;}
+units.forEach((u,idx)=>{
+let i=idx+1,el=document.getElementById("t"+i);if(!el)return;
+if(!sesi[i]){el.textContent="00:00:00";return;}
 let d=Math.floor((Date.now()-sesi[i].mulai)/1000);
 el.textContent=[d/3600,d/60%60,d%60].map(x=>String(Math.floor(x)).padStart(2,"0")).join(":");
-document.getElementById("b"+i).textContent=rp(d/3600*TARIF);
-}
+let tarif=sesi[i].tarif||u.tarif;
+document.getElementById("b"+i).innerHTML=
+`Billing ${rp(d/3600*tarif)}<br>Cafe ${rp(cafeTotal(sesi[i]))}<br>
+<span class="total">TOTAL ${rp(d/3600*tarif+cafeTotal(sesi[i]))}</span>`;
+});
 },1000);
 </script></body></html>
