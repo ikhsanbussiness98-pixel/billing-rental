@@ -66,6 +66,33 @@ border:1px solid rgba(129,140,248,.25);padding:6px 10px;border-radius:12px;margi
 background:linear-gradient(165deg,rgba(76,29,149,.6),rgba(10,6,32,.95));border:1px solid rgba(167,139,250,.5)}
 #riwayat p,#riwayatShift p{background:rgba(10,6,32,.7);border-left:3px solid #7c3aed;padding:9px 12px;border-radius:10px}
 #struk{display:none}
+.popup-bg{position:fixed;inset:0;z-index:999;display:none;align-items:center;justify-content:center;padding:16px;
+background:rgba(2,0,12,.78);backdrop-filter:blur(6px)}
+.popup-bg.tampil{display:flex}
+.popup{width:min(100%,420px);max-height:92vh;overflow:auto;border-radius:26px;padding:24px;text-align:center;
+background:radial-gradient(420px 220px at 50% -60px,rgba(34,211,238,.5),transparent 65%),
+linear-gradient(165deg,#2e1065,#0b0620 55%,#082f49);
+border:1px solid rgba(34,211,238,.65);
+box-shadow:0 0 0 1px rgba(232,121,249,.35),0 0 45px rgba(124,58,237,.75),0 24px 60px rgba(0,0,0,.7);
+animation:popupMasuk .28s ease}
+@keyframes popupMasuk{from{opacity:0;transform:translateY(22px) scale(.96)}to{opacity:1;transform:none}}
+.popup-ikon{width:74px;height:74px;margin:0 auto 10px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:38px;
+background:linear-gradient(135deg,#7c3aed,#0891b2);box-shadow:0 0 30px rgba(34,211,238,.75)}
+.popup h2{font-size:24px}
+.popup-operator{font-size:20px;font-weight:900;margin:4px 0}
+.popup-waktu{color:#a5f3fc;font-size:13px;line-height:1.6}
+.popup-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:16px 0}
+.popup-kartu{padding:12px 6px;border-radius:16px;background:rgba(3,0,20,.62);border:1px solid rgba(129,140,248,.4)}
+.popup-kartu small{display:block;color:#c4b5fd;font-weight:800;font-size:11px;letter-spacing:.5px}
+.popup-kartu b{display:block;margin-top:5px;font-size:16px}
+.popup-total{padding:16px;border-radius:18px;margin:12px 0;
+background:linear-gradient(90deg,rgba(124,58,237,.55),rgba(8,145,178,.45));
+border:1px solid rgba(253,224,71,.55);box-shadow:0 0 24px rgba(253,224,71,.22)}
+.popup-total small{display:block;color:#e9d5ff;font-weight:800;letter-spacing:1px}
+.popup-total b{display:block;font-size:38px;color:#fde047;text-shadow:0 0 20px rgba(253,224,71,.75);margin-top:3px}
+.popup-warn{padding:11px;border-radius:14px;background:rgba(245,158,11,.16);border:1px solid rgba(245,158,11,.65);color:#fde68a;font-size:13px;line-height:1.5}
+.popup-tombol{display:grid;grid-template-columns:1fr 1.5fr;gap:10px;margin-top:18px}
+.popup-tombol button{padding:14px 10px;border-radius:15px;font-size:15px;margin:0}
 @media(max-width:900px){
 .layout{display:block}.sidebar{height:auto;position:static;padding:12px}
 .logo{margin-bottom:8px}.nav{display:inline-block;width:auto;padding:8px 10px;font-size:13px}
@@ -78,9 +105,10 @@ background:linear-gradient(165deg,rgba(76,29,149,.6),rgba(10,6,32,.95));border:1
 .card{padding:0 8px 12px}.foto{height:66px;font-size:38px;margin:0 -8px 8px}
 .timer{font-size:24px}.detail .timer{font-size:36px}
 button,input,select{font-size:13px;padding:9px}.box input{width:100%}
+.popup{padding:20px 16px}.popup-total b{font-size:32px}
 }
 @media print{
-body{background:#fff;color:#000}#login,#app{display:none!important}
+body{background:#fff;color:#000}#login,#app,.popup-bg{display:none!important}
 #struk{display:block;font-family:monospace;white-space:pre-wrap;font-size:14px}
 }
 </style></head><body>
@@ -148,6 +176,10 @@ body{background:#fff;color:#000}#login,#app{display:none!important}
 <h3>🔄 Riwayat Ganti Shift</h3><div id="riwayatShift"></div></div>
 </main>
 </div>
+</div>
+
+<div class="popup-bg" id="popupShift">
+<div class="popup" id="popupIsi"></div>
 </div>
 <div id="struk"></div>
 
@@ -261,6 +293,46 @@ jumlah++;billing+=x.billing||0;cafe+=x.cafeTotal||0;totalBayar+=x.bayar||0;
 });
 await ref.set({operator:nama,email:emailLogin,mulai:shiftMulai,jumlah,billing,cafe,total:totalBayar});
 }
+function popupLaporanShift(x,selesai,tvMain){
+return new Promise(resolve=>{
+popupIsi.innerHTML=`
+<div class="popup-ikon">🔄</div>
+<h2>Laporan Ganti Shift</h2>
+<div class="popup-operator">👤 ${esc(nama)}</div>
+<div class="popup-waktu">🕐 Mulai: ${jam(shiftMulai)}<br>🏁 Logout: ${jam(selesai)}</div>
+<div class="popup-grid">
+<div class="popup-kartu"><small>🧾 TRANSAKSI</small><b>${x.jumlah||0}x</b></div>
+<div class="popup-kartu"><small>🎮 BILLING</small><b>${rp(x.billing||0)}</b></div>
+<div class="popup-kartu"><small>☕ CAFE</small><b>${rp(x.cafe||0)}</b></div>
+</div>
+<div class="popup-total"><small>💰 TOTAL PENDAPATAN</small><b>${rp(x.total||0)}</b></div>
+${tvMain.length?`<div class="popup-warn">⚠️ Masih ada TV main: <b>${tvMain.map(i=>"TV "+i).join(", ")}</b><br>Belum masuk pendapatan di atas.</div>`:""}
+<div class="popup-tombol">
+<button class="abu" id="popupBatal">Batal</button>
+<button class="stop" id="popupLogout">Logout &amp; Simpan</button>
+</div>`;
+popupShift.classList.add("tampil");
+document.getElementById("popupBatal").onclick=()=>{
+popupShift.classList.remove("tampil");resolve(false);
+};
+document.getElementById("popupLogout").onclick=()=>{
+popupShift.classList.remove("tampil");resolve(true);
+};
+});
+}
+function popupShiftSelesai(totalBayar){
+popupIsi.innerHTML=`
+<div class="popup-ikon">✅</div>
+<h2>Shift Selesai</h2>
+<div class="popup-operator">👤 ${esc(nama)}</div>
+<div class="popup-total"><small>💰 TOTAL PENDAPATAN</small><b>${rp(totalBayar)}</b></div>
+<p style="color:#c4b5fd">Laporan shift sudah tersimpan.<br>Sampai jumpa di shift berikutnya 👋</p>
+<div class="popup-tombol" style="grid-template-columns:1fr">
+<button id="popupTutup">Tutup</button>
+</div>`;
+popupShift.classList.add("tampil");
+document.getElementById("popupTutup").onclick=()=>popupShift.classList.remove("tampil");
+}
 function login(){
 auth.signInWithEmailAndPassword(email.value.trim(),pass.value)
 .catch(e=>err.textContent="Email / password salah");
@@ -295,26 +367,17 @@ await siapkanCounterShift();
 let doc=await db.collection("shiftAktif").doc(emailLogin).get();
 let x=doc.exists?doc.data():{jumlah:0,billing:0,cafe:0,total:0};
 let tvMain=Object.keys(sesi);
-let pesan=
-"🔄 LAPORAN GANTI SHIFT\n"+
-"Operator: "+nama+"\n"+
-"Mulai: "+jam(shiftMulai)+"\n"+
-"Logout: "+jam(selesai)+"\n"+
-"--------------------------\n"+
-"Transaksi: "+(x.jumlah||0)+"x\n"+
-"Pendapatan Billing: "+rp(x.billing||0)+"\n"+
-"Pendapatan Cafe: "+rp(x.cafe||0)+"\n"+
-"TOTAL PENDAPATAN: "+rp(x.total||0)+"\n"+
-(tvMain.length?"\n⚠️ Masih ada TV main: "+tvMain.map(i=>"TV "+i).join(", ")+"\nBelum masuk pendapatan di atas.\n":"")+
-"\nKlik OK untuk logout dan simpan laporan shift.";
-if(!confirm(pesan))return;
+let lanjut=await popupLaporanShift(x,selesai,tvMain);
+if(!lanjut)return;
 await db.collection("riwayatShift").add({
 operator:nama,email:emailLogin,mulai:shiftMulai,selesai,
 jumlah:x.jumlah||0,billing:x.billing||0,cafe:x.cafe||0,total:x.total||0,tvMasihMain:tvMain});
 await db.collection("shiftAktif").doc(emailLogin).delete();
 localStorage.removeItem("shiftMulai_"+emailLogin);
+let namaSelesai=nama,totalSelesai=x.total||0;
 await auth.signOut();
-alert("Shift "+nama+" selesai.\nTotal pendapatan: "+rp(x.total||0));
+nama=namaSelesai;
+popupShiftSelesai(totalSelesai);
 }catch(e){
 alert("ERROR: "+e.message);
 }
