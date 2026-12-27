@@ -15,7 +15,7 @@ h2{font-size:28px;margin:6px 0;text-transform:uppercase;background:linear-gradie
 -webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 14px rgba(168,85,247,.55))}
 h3{color:#c4b5fd}
 input,button,select{padding:10px;border-radius:12px;border:1px solid rgba(167,139,250,.35);font-size:14px;margin:3px}
-input,select{background:rgba(10,6,32,.85);color:#fff;outline:none;max-width:100%}
+input,select{background:rgba(10,6,32,.85);color:#fff;outline:none;max-width:100%;color-scheme:dark}
 button{background:linear-gradient(90deg,#7c3aed,#2563eb);color:#fff;font-weight:800;cursor:pointer;box-shadow:0 0 14px rgba(124,58,237,.5)}
 button:active{transform:scale(.96)}
 .stop{background:linear-gradient(90deg,#e11d48,#dc2626)}
@@ -100,7 +100,7 @@ body{background:#fff;color:#000}#login,#app{display:none!important}
 <button class="nav" onclick="ke('sesiBox')">🎮 Sesi Bermain</button>
 <button class="nav" onclick="ke('cafeBox')">☕ Menu Cafe</button>
 <button class="nav" onclick="ke('trxBox')">🧾 Transaksi</button>
-<button class="nav" onclick="ke('statsBox')">📊 Laporan</button>
+<button class="nav" onclick="ke('periodeBox')">📊 Laporan</button>
 <button class="nav" onclick="ke('aturBox')">⚙️ Pengaturan</button>
 <p id="user" style="color:#c4b5fd"></p>
 <p id="shiftInfo" style="color:#67e8f9;font-size:13px"></p>
@@ -117,6 +117,15 @@ body{background:#fff;color:#000}#login,#app{display:none!important}
 <div class="stat"><small>🎮 SEDANG BERMAIN</small><b id="statMain">0</b></div>
 <div class="stat"><small>💰 PENDAPATAN HARI INI</small><b id="total">Rp0</b></div>
 <div class="stat"><small>☕ ORDER CAFE HARI INI</small><b id="statCafe">0</b></div>
+</div>
+
+<div class="box" id="periodeBox"><h3>📅 Laporan Pendapatan per Periode</h3>
+<label>Dari tanggal<br><input type="date" id="tanggalDari"></label>
+<label>Sampai tanggal<br><input type="date" id="tanggalSampai"></label><br>
+<button class="hijau" onclick="hitungPeriode()">Hitung Pendapatan</button>
+<button class="abu" onclick="presetBulanIni()">Bulan Ini</button>
+<button class="abu" onclick="presetBulanLalu()">Bulan Lalu</button>
+<div id="hasilPeriode" style="margin-top:12px"></div>
 </div>
 
 <div class="konten">
@@ -166,7 +175,7 @@ let sesi={}, nama="", emailLogin="", units=DEFAULT_UNIT, menus=DEFAULT_MENU, per
 let dengarSudah=false, dipilih=1, orderCafeHariIni=0, shiftMulai=0;
 let sedangStop=new Set();
 const rp=n=>"Rp"+Math.round(n).toLocaleString("id-ID");
-const jam=t=>new Date(t).toLocaleString("id-ID",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"});
+const jam=t=>new Date(t).toLocaleString("id-ID",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});
 const cafeTotal=s=>(s.cafe||[]).reduce((a,b)=>a+b.harga*b.qty,0);
 const fmt=d=>[d/3600,d/60%60,d%60].map(x=>String(Math.floor(Math.max(0,x))).padStart(2,"0")).join(":");
 const labelSesi=s=>s.gratis?"FREE 3 Menit":s.paketMenit?"Paket "+(s.paketMenit/60)+" jam":null;
@@ -183,6 +192,54 @@ if(!runningInput.value.trim())return alert("Isi teksnya dulu");
 await db.collection("pengaturan").doc("running").set({teks:runningInput.value.trim()});
 alert("Running text tersimpan");
 }
+function formatTanggalInput(d){
+return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+}
+function presetBulanIni(){
+let s=new Date();
+tanggalDari.value=formatTanggalInput(new Date(s.getFullYear(),s.getMonth(),1));
+tanggalSampai.value=formatTanggalInput(s);
+hitungPeriode();
+}
+function presetBulanLalu(){
+let s=new Date();
+tanggalDari.value=formatTanggalInput(new Date(s.getFullYear(),s.getMonth()-1,1));
+tanggalSampai.value=formatTanggalInput(new Date(s.getFullYear(),s.getMonth(),0));
+hitungPeriode();
+}
+async function hitungPeriode(){
+if(!tanggalDari.value||!tanggalSampai.value)return alert("Pilih tanggal dari dan sampai dulu");
+let mulai=new Date(tanggalDari.value+"T00:00:00").getTime();
+let selesai=new Date(tanggalSampai.value+"T23:59:59").getTime();
+if(selesai<mulai)return alert("Tanggal sampai tidak boleh sebelum tanggal dari");
+hasilPeriode.innerHTML="Menghitung...";
+try{
+let snap=await db.collection("transaksi")
+.where("selesai",">=",mulai).where("selesai","<=",selesai).get();
+let jumlah=0,billing=0,cafe=0,totalBayar=0,perOperator={},perTV={};
+snap.forEach(d=>{
+let x=d.data();
+jumlah++;billing+=x.billing||0;cafe+=x.cafeTotal||0;totalBayar+=x.bayar||0;
+let op=x.operator||"-";
+perOperator[op]=(perOperator[op]||0)+(x.bayar||0);
+perTV[x.tv]=(perTV[x.tv]||0)+(x.bayar||0);
+});
+let rincianOperator=Object.entries(perOperator).sort((a,b)=>b[1]-a[1])
+.map(([op,n])=>`<div class="baris"><span>👤 ${esc(op)}</span><b>${rp(n)}</b></div>`).join("")||"-";
+let rincianTV=Object.entries(perTV).sort((a,b)=>b[1]-a[1])
+.map(([tv,n])=>`<div class="baris"><span>📺 TV ${tv}</span><b>${rp(n)}</b></div>`).join("")||"-";
+hasilPeriode.innerHTML=
+`<div class="baris"><span>Periode</span><b>${tanggalDari.value} s/d ${tanggalSampai.value}</b></div>
+<div class="baris"><span>Jumlah transaksi</span><b>${jumlah}x</b></div>
+<div class="baris"><span>Pendapatan Billing</span><b>${rp(billing)}</b></div>
+<div class="baris"><span>Pendapatan Cafe</span><b>${rp(cafe)}</b></div>
+<div class="baris"><span>TOTAL PENDAPATAN</span><span class="total">${rp(totalBayar)}</span></div>
+<h3>Per Operator</h3>${rincianOperator}
+<h3>Per TV</h3>${rincianTV}`;
+}catch(e){
+hasilPeriode.innerHTML="ERROR: "+e.message;
+}
+}
 function login(){
 auth.signInWithEmailAndPassword(email.value.trim(),pass.value)
 .catch(e=>err.textContent="Email / password salah");
@@ -198,10 +255,15 @@ let kunci="shiftMulai_"+emailLogin;
 shiftMulai=+localStorage.getItem(kunci)||0;
 if(!shiftMulai){shiftMulai=Date.now();localStorage.setItem(kunci,shiftMulai);}
 shiftInfo.textContent="Shift mulai: "+jam(shiftMulai);
+let s=new Date();
+if(!tanggalDari.value)tanggalDari.value=formatTanggalInput(new Date(s.getFullYear(),s.getMonth(),1));
+if(!tanggalSampai.value)tanggalSampai.value=formatTanggalInput(s);
 tampilRunning(DEFAULT_RUNNING);
 if(!dengarSudah){dengarSudah=true;dengar();}
 });
 async function logoutShift(){
+try{
+alert("Menghitung pendapatan shift "+nama+"...");
 let selesai=Date.now();
 let snap=await db.collection("transaksi").where("selesai",">=",shiftMulai).get();
 let jumlah=0,billing=0,cafe=0,totalBayar=0;
@@ -212,24 +274,27 @@ jumlah++;billing+=x.billing||0;cafe+=x.cafeTotal||0;totalBayar+=x.bayar||0;
 });
 let tvMain=Object.keys(sesi);
 let pesan=
-`🔄 LAPORAN GANTI SHIFT\n`+
-`Operator: ${nama}\n`+
-`Mulai: ${jam(shiftMulai)}\n`+
-`Logout: ${jam(selesai)}\n`+
-`--------------------------\n`+
-`Transaksi: ${jumlah}x\n`+
-`Pendapatan Billing: ${rp(billing)}\n`+
-`Pendapatan Cafe: ${rp(cafe)}\n`+
-`TOTAL PENDAPATAN: ${rp(totalBayar)}\n`+
-(tvMain.length?`\n⚠️ Masih ada TV main: ${tvMain.map(i=>"TV "+i).join(", ")}\nBelum masuk pendapatan di atas.\n`:"")+
-`\nKlik OK untuk logout dan simpan laporan shift.`;
+"🔄 LAPORAN GANTI SHIFT\n"+
+"Operator: "+nama+"\n"+
+"Mulai: "+jam(shiftMulai)+"\n"+
+"Logout: "+jam(selesai)+"\n"+
+"--------------------------\n"+
+"Transaksi: "+jumlah+"x\n"+
+"Pendapatan Billing: "+rp(billing)+"\n"+
+"Pendapatan Cafe: "+rp(cafe)+"\n"+
+"TOTAL PENDAPATAN: "+rp(totalBayar)+"\n"+
+(tvMain.length?"\n⚠️ Masih ada TV main: "+tvMain.map(i=>"TV "+i).join(", ")+"\nBelum masuk pendapatan di atas.\n":"")+
+"\nKlik OK untuk logout dan simpan laporan shift.";
 if(!confirm(pesan))return;
 await db.collection("riwayatShift").add({
 operator:nama,email:emailLogin,mulai:shiftMulai,selesai,
 jumlah,billing,cafe,total:totalBayar,tvMasihMain:tvMain});
 localStorage.removeItem("shiftMulai_"+emailLogin);
 await auth.signOut();
-alert(`Shift ${nama} selesai.\nTotal pendapatan: ${rp(totalBayar)}`);
+alert("Shift "+nama+" selesai.\nTotal pendapatan: "+rp(totalBayar));
+}catch(e){
+alert("ERROR: "+e.message);
+}
 }
 function dengar(){
 db.collection("pengaturan").doc("running").onSnapshot(d=>{
