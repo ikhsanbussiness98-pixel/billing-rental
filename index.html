@@ -251,7 +251,7 @@ hasilPeriode.innerHTML="ERROR: "+e.message;
 async function siapkanCounterShift(){
 let ref=db.collection("shiftAktif").doc(emailLogin);
 let doc=await ref.get();
-if(doc.exists&&doc.data().mulai===shiftMulai)return;
+if(doc.exists)return;
 let snap=await db.collection("transaksi").where("selesai",">=",shiftMulai).get();
 let jumlah=0,billing=0,cafe=0,totalBayar=0;
 snap.forEach(d=>{
