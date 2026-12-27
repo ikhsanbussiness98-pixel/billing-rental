@@ -6,17 +6,59 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <style>
-body{font-family:Arial;background:#111;color:#fff;margin:0;padding:16px}
-input,button,select{padding:11px;border-radius:10px;border:0;font-size:15px;margin:3px}
-button{background:#2563eb;color:#fff;font-weight:bold;cursor:pointer}
-.stop{background:#dc2626}.edit{background:#d97706}.abu{background:#475569}.hijau{background:#16a34a}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
-.card{background:#222;padding:16px;border-radius:14px;text-align:center}
-.on{outline:3px solid #22c55e}.timer{font-size:30px;font-weight:bold;margin:10px}
-.box{background:#222;padding:14px;border-radius:14px;margin:14px 0}
-.item{display:flex;justify-content:space-between;align-items:center;background:#111;padding:6px 10px;border-radius:8px;margin:5px 0;font-size:14px;text-align:left}
-.total{color:#facc15;font-weight:bold;font-size:18px}
-#login{max-width:340px;margin:60px auto;display:grid;gap:10px}
+*{box-sizing:border-box}
+body{font-family:'Segoe UI',Arial,sans-serif;color:#fff;margin:0;padding:18px;min-height:100vh;
+background:radial-gradient(900px 500px at 15% -10%,rgba(168,85,247,.45),transparent 60%),
+radial-gradient(900px 500px at 95% 0%,rgba(34,211,238,.35),transparent 60%),
+linear-gradient(160deg,#070312,#0b0620 45%,#03101f);background-attachment:fixed}
+h2{font-size:30px;margin:6px 0;letter-spacing:.5px;text-transform:uppercase;
+background:linear-gradient(90deg,#e879f9,#818cf8,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent;
+filter:drop-shadow(0 0 14px rgba(168,85,247,.55))}
+h3{color:#c4b5fd;letter-spacing:.4px}
+input,button,select{padding:11px;border-radius:12px;border:1px solid rgba(167,139,250,.35);font-size:15px;margin:3px}
+input,select{background:rgba(10,6,32,.85);color:#fff;outline:none}
+input:focus,select:focus{border-color:#22d3ee;box-shadow:0 0 0 3px rgba(34,211,238,.25)}
+button{background:linear-gradient(90deg,#7c3aed,#2563eb);color:#fff;font-weight:800;cursor:pointer;
+box-shadow:0 0 16px rgba(124,58,237,.55);transition:.15s}
+button:active{transform:scale(.96)}
+.stop{background:linear-gradient(90deg,#e11d48,#dc2626);box-shadow:0 0 18px rgba(225,29,72,.65)}
+.edit{background:rgba(217,119,6,.9);box-shadow:none;padding:7px 10px;font-size:13px}
+.abu{background:rgba(51,65,85,.9);box-shadow:none}
+.hijau{background:linear-gradient(90deg,#059669,#16a34a);box-shadow:0 0 14px rgba(22,163,74,.5)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.card{position:relative;padding:18px;border-radius:20px;text-align:center;overflow:hidden;
+background:linear-gradient(165deg,rgba(76,29,149,.55),rgba(15,10,45,.92) 55%,rgba(8,47,73,.75));
+border:1px solid rgba(167,139,250,.45);box-shadow:0 10px 30px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.12)}
+.card:before{content:"";position:absolute;inset:0 0 auto 0;height:4px;
+background:linear-gradient(90deg,#e879f9,#6366f1,#22d3ee)}
+.card.on{border-color:#22d3ee;box-shadow:0 0 0 1px #22d3ee,0 0 28px rgba(34,211,238,.55),0 10px 30px rgba(0,0,0,.5)}
+.status{display:inline-block;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:1px;
+background:rgba(100,116,139,.35);color:#cbd5e1;margin-bottom:8px}
+.on .status{background:rgba(34,211,238,.2);color:#67e8f9;box-shadow:0 0 12px rgba(34,211,238,.6)}
+.timer{font-size:38px;font-weight:900;margin:10px 0;letter-spacing:2px;font-variant-numeric:tabular-nums;
+color:#e0e7ff;text-shadow:0 0 18px rgba(129,140,248,.9)}
+.on .timer{color:#fff;text-shadow:0 0 22px rgba(34,211,238,1)}
+.box{padding:16px;border-radius:20px;margin:14px 0;
+background:linear-gradient(165deg,rgba(76,29,149,.45),rgba(10,6,32,.92));
+border:1px solid rgba(167,139,250,.4);box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.item{display:flex;justify-content:space-between;align-items:center;gap:6px;
+background:rgba(3,0,20,.65);border:1px solid rgba(129,140,248,.25);
+padding:6px 10px;border-radius:12px;margin:5px 0;font-size:14px;text-align:left}
+.total{color:#fde047;font-weight:900;font-size:19px;text-shadow:0 0 14px rgba(253,224,71,.55)}
+#total{color:#fde047;text-shadow:0 0 16px rgba(253,224,71,.6)}
+#login{max-width:360px;margin:70px auto;display:grid;gap:10px;padding:26px;border-radius:22px;
+background:linear-gradient(165deg,rgba(76,29,149,.6),rgba(10,6,32,.95));
+border:1px solid rgba(167,139,250,.5);box-shadow:0 0 40px rgba(124,58,237,.45)}
+#riwayat p{background:rgba(10,6,32,.7);border-left:3px solid #7c3aed;padding:9px 12px;border-radius:10px}
+select{max-width:100%}
+@media(max-width:600px){
+body{padding:12px}h2{font-size:23px}
+.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.card{padding:13px 9px;border-radius:16px}
+.timer{font-size:25px;letter-spacing:1px}
+button,input,select{font-size:13px;padding:9px}
+.item{font-size:12px}
+}
 </style></head><body>
 <div id="login">
 <h2>🎮 Billing Rental PS</h2>
@@ -120,6 +162,7 @@ grid.innerHTML=units.map((u,idx)=>{
 let i=idx+1,s=sesi[i],on=!!s;
 let ps=on?(s.ps||u.ps):u.ps, tarif=on?(s.tarif||u.tarif):u.tarif;
 return `<div class="card ${on?"on":""}">
+<span class="status">${on?"● SEDANG MAIN":"○ KOSONG"}</span><br>
 <b style="font-size:19px">TV ${i} • ${ps}</b><br>${rp(tarif)}/jam
 <button class="edit" onclick="editUnit(${i})">✏️ Edit</button>
 <div class="timer" id="t${i}">00:00:00</div>
@@ -128,7 +171,7 @@ ${on?(s.cafe||[]).map((c,ci)=>`<div class="item"><span>${c.nama} x${c.qty}</span
 <span>${rp(c.harga*c.qty)} <button class="abu" onclick="kurangCafe(${i},${ci})">-</button></span></div>`).join(""):""}
 ${on?`<select id="cafe${i}">${menus.map((m,mi)=>`<option value="${mi}">${m.nama} - ${rp(m.harga)}</option>`).join("")}</select>
 <button class="hijau" onclick="tambahCafe(${i})">+ Cafe</button><br>`:""}
-<br><button class="${on?"stop":""}" onclick="toggle(${i})">${on?"STOP":"MULAI"}</button>
+<br><button class="${on?"stop":""}" onclick="toggle(${i})">${on?"STOP":"▶ MULAI"}</button>
 </div>`;}).join("");
 }
 async function tambahCafe(i){
