@@ -106,6 +106,7 @@ let sedangStop=new Set();
 const rp=n=>"Rp"+Math.round(n).toLocaleString("id-ID");
 const cafeTotal=s=>(s.cafe||[]).reduce((a,b)=>a+b.harga*b.qty,0);
 const fmt=d=>[d/3600,d/60%60,d%60].map(x=>String(Math.floor(Math.max(0,x))).padStart(2,"0")).join(":");
+const labelSesi=s=>s.gratis?"FREE 3 Menit":s.paketMenit?"Paket "+(s.paketMenit/60)+" jam":null;
 
 function login(){
 auth.signInWithEmailAndPassword(email.value.trim(),pass.value)
@@ -134,7 +135,7 @@ db.collection("transaksi").where("selesai",">=",awal.getTime())
 .onSnapshot(s=>{
 let tot=0,html="";
 s.forEach(d=>{let x=d.data();tot+=x.bayar;
-html=`<p>TV ${x.tv} ${x.ps||""} • ${x.paketMenit?"Paket "+(x.paketMenit/60)+" jam":x.menit+" menit"} • ${rp(x.bayar)}${x.cafeTotal?" (cafe "+rp(x.cafeTotal)+")":""} • ${x.operator}</p>`+html;});
+html=`<p>TV ${x.tv} ${x.ps||""} • ${labelSesi(x)||x.menit+" menit"} • ${rp(x.bayar)}${x.cafeTotal?" (cafe "+rp(x.cafeTotal)+")":""} • ${x.operator}</p>`+html;});
 total.textContent=rp(tot);riwayat.innerHTML=html||"Belum ada";
 });
 }
@@ -168,7 +169,7 @@ grid.innerHTML=units.map((u,idx)=>{
 let i=idx+1,s=sesi[i],on=!!s;
 let ps=on?(s.ps||u.ps):u.ps, tarif=on?(s.tarif||u.tarif):u.tarif;
 return `<div class="card ${on?"on":""}" id="card${i}">
-<span class="status">${on?(s.paketMenit?"● PAKET "+(s.paketMenit/60)+" JAM":"● SEDANG MAIN"):"○ KOSONG"}</span><br>
+<span class="status">${on?"● "+(labelSesi(s)||"SEDANG MAIN").toUpperCase():"○ KOSONG"}</span><br>
 <b style="font-size:19px">TV ${i} • ${ps}</b><br>${rp(tarif)}/jam
 <button class="edit" onclick="editUnit(${i})">✏️ Edit</button>
 <div class="timer" id="t${i}">00:00:00</div>
@@ -179,6 +180,7 @@ ${on?`<select id="cafe${i}">${menus.map((m,mi)=>`<option value="${mi}">${m.nama}
 <button class="hijau" onclick="tambahCafe(${i})">+ Cafe</button><br>`
 :`<select id="durasi${i}">
 <option value="0">Bebas</option>
+<option value="-3">🎁 FREE 3 Menit - Rp0</option>
 <option value="60">Paket 1 Jam - ${rp(tarif)}</option>
 <option value="120">Paket 2 Jam - ${rp(tarif*2)}</option>
 <option value="180">Paket 3 Jam - ${rp(tarif*3)}</option>
@@ -203,14 +205,14 @@ await db.collection("sesi").doc(""+i).update({cafe});
 function hitungBayar(i,s){
 let tarif=s.tarif||units[i-1].tarif;
 let menit=Math.max(1,Math.ceil((Date.now()-s.mulai)/60000));
-let billing=s.paketMenit?s.paketMenit/60*tarif:menit/60*tarif;
+let billing=s.gratis?0:s.paketMenit?s.paketMenit/60*tarif:menit/60*tarif;
 let cafe=cafeTotal(s);
 return {tarif,menit,billing,cafe,bayar:billing+cafe};
 }
 async function selesaikan(i,otomatis){
 let s=sesi[i];if(!s||sedangStop.has(i))return;
 let h=hitungBayar(i,s);
-if(!otomatis&&!confirm(`TV ${i} ${s.ps||""}\n${s.paketMenit?"Paket "+(s.paketMenit/60)+" jam":h.menit+" menit"}\nBilling ${rp(h.billing)}\nCafe ${rp(h.cafe)}\nTOTAL BAYAR ${rp(h.bayar)}`))return;
+if(!otomatis&&!confirm(`TV ${i} ${s.ps||""}\n${labelSesi(s)||h.menit+" menit"}\nBilling ${rp(h.billing)}\nCafe ${rp(h.cafe)}\nTOTAL BAYAR ${rp(h.bayar)}`))return;
 sedangStop.add(i);
 try{
 await db.runTransaction(async tx=>{
@@ -219,7 +221,7 @@ let doc=await tx.get(refSesi);
 if(!doc.exists)return;
 let x=doc.data(), hh=hitungBayar(i,x);
 let refTrx=db.collection("transaksi").doc(i+"_"+x.mulai);
-tx.set(refTrx,{tv:i,ps:x.ps||"",tarif:hh.tarif,menit:hh.menit,paketMenit:x.paketMenit||0,
+tx.set(refTrx,{tv:i,ps:x.ps||"",tarif:hh.tarif,menit:hh.menit,paketMenit:x.paketMenit||0,gratis:!!x.gratis,
 billing:hh.billing,cafeTotal:hh.cafe,cafe:x.cafe||[],bayar:hh.bayar,
 operator:otomatis?(x.operator||nama):nama,selesai:Date.now(),otomatis:!!otomatis});
 tx.delete(refSesi);
@@ -240,11 +242,12 @@ o.start(ctx.currentTime+t/1000);o.stop(ctx.currentTime+t/1000+.18);
 }
 async function toggle(i){
 if(!sesi[i]){
-let paketMenit=+document.getElementById("durasi"+i).value;
+let pilihan=+document.getElementById("durasi"+i).value;
+let gratis=pilihan<0, paketMenit=Math.abs(pilihan);
 let mulai=Date.now();
 await db.collection("sesi").doc(""+i).set({
 mulai,operator:nama,ps:units[i-1].ps,tarif:units[i-1].tarif,cafe:[],
-paketMenit,selesaiPada:paketMenit?mulai+paketMenit*60000:0});
+paketMenit,gratis,selesaiPada:paketMenit?mulai+paketMenit*60000:0});
 }else{
 await selesaikan(i,false);
 }
@@ -258,7 +261,7 @@ let tarif=s.tarif||u.tarif, billing;
 if(s.paketMenit&&s.selesaiPada){
 let sisa=Math.ceil((s.selesaiPada-Date.now())/1000);
 el.textContent=fmt(sisa);
-billing=s.paketMenit/60*tarif;
+billing=s.gratis?0:s.paketMenit/60*tarif;
 document.getElementById("card"+i)?.classList.toggle("warn",sisa<=300&&sisa>0);
 if(sisa<=0)selesaikan(i,true);
 }else{
