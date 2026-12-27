@@ -7,69 +7,81 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <style>
 *{box-sizing:border-box}
-body{font-family:'Segoe UI',Arial,sans-serif;color:#fff;margin:0;padding:18px;min-height:100vh;
+body{font-family:'Segoe UI',Arial,sans-serif;color:#fff;margin:0;min-height:100vh;
 background:radial-gradient(900px 500px at 15% -10%,rgba(168,85,247,.45),transparent 60%),
 radial-gradient(900px 500px at 95% 0%,rgba(34,211,238,.35),transparent 60%),
 linear-gradient(160deg,#070312,#0b0620 45%,#03101f);background-attachment:fixed}
-h2{font-size:30px;margin:6px 0;letter-spacing:.5px;text-transform:uppercase;
-background:linear-gradient(90deg,#e879f9,#818cf8,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent;
-filter:drop-shadow(0 0 14px rgba(168,85,247,.55))}
-h3{color:#c4b5fd;letter-spacing:.4px}
+h2{font-size:28px;margin:6px 0;text-transform:uppercase;background:linear-gradient(90deg,#e879f9,#818cf8,#22d3ee);
+-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 14px rgba(168,85,247,.55))}
+h3{color:#c4b5fd}
+input,button,select{padding:10px;border-radius:12px;border:1px solid rgba(167,139,250,.35);font-size:14px;margin:3px}
+input,select{background:rgba(10,6,32,.85);color:#fff;outline:none;max-width:100%}
+button{background:linear-gradient(90deg,#7c3aed,#2563eb);color:#fff;font-weight:800;cursor:pointer;box-shadow:0 0 14px rgba(124,58,237,.5)}
+button:active{transform:scale(.96)}
+.stop{background:linear-gradient(90deg,#e11d48,#dc2626)}
+.edit{background:rgba(217,119,6,.9);box-shadow:none;padding:6px 9px;font-size:12px}
+.abu{background:rgba(51,65,85,.9);box-shadow:none}
+.hijau{background:linear-gradient(90deg,#059669,#16a34a)}
+.kuning{background:linear-gradient(90deg,#d97706,#f59e0b)}
+.layout{display:grid;grid-template-columns:215px 1fr;min-height:100vh}
+.sidebar{padding:20px 14px;background:rgba(5,2,20,.82);border-right:1px solid rgba(167,139,250,.35);position:sticky;top:0;height:100vh}
+.logo{font-size:21px;font-weight:900;line-height:1.15;margin-bottom:24px}
+.logo span{color:#22d3ee;text-shadow:0 0 16px #22d3ee}
+.nav{display:block;width:100%;text-align:left;margin:7px 0;background:transparent;box-shadow:none;border:0}
+.nav:hover,.nav.aktif{background:linear-gradient(90deg,rgba(124,58,247,.75),rgba(37,99,235,.55))}
+.main{padding:18px;min-width:0}
 .running{overflow:hidden;white-space:nowrap;border-radius:14px;padding:11px 0;margin-bottom:14px;
 background:linear-gradient(90deg,rgba(124,58,237,.55),rgba(8,47,73,.85),rgba(124,58,237,.55));
 border:1px solid rgba(34,211,238,.55);box-shadow:0 0 22px rgba(34,211,238,.35)}
-.running-track{display:inline-block;white-space:nowrap;animation:jalan 22s linear infinite;
-font-weight:900;letter-spacing:1px;color:#a5f3fc;text-shadow:0 0 14px rgba(34,211,238,.9)}
-.running:hover .running-track{animation-play-state:paused}
+.running-track{display:inline-block;white-space:nowrap;animation:jalan 22s linear infinite;font-weight:900;letter-spacing:1px;color:#a5f3fc;text-shadow:0 0 14px rgba(34,211,238,.9)}
 @keyframes jalan{from{transform:translateX(0)}to{transform:translateX(-50%)}}
-input,button,select{padding:11px;border-radius:12px;border:1px solid rgba(167,139,250,.35);font-size:15px;margin:3px}
-input,select{background:rgba(10,6,32,.85);color:#fff;outline:none}
-input:focus,select:focus{border-color:#22d3ee;box-shadow:0 0 0 3px rgba(34,211,238,.25)}
-button{background:linear-gradient(90deg,#7c3aed,#2563eb);color:#fff;font-weight:800;cursor:pointer;
-box-shadow:0 0 16px rgba(124,58,237,.55);transition:.15s}
-button:active{transform:scale(.96)}
-.stop{background:linear-gradient(90deg,#e11d48,#dc2626);box-shadow:0 0 18px rgba(225,29,72,.65)}
-.edit{background:rgba(217,119,6,.9);box-shadow:none;padding:7px 10px;font-size:13px}
-.abu{background:rgba(51,65,85,.9);box-shadow:none}
-.hijau{background:linear-gradient(90deg,#059669,#16a34a);box-shadow:0 0 14px rgba(22,163,74,.5)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
-.card{position:relative;padding:18px;border-radius:20px;text-align:center;overflow:hidden;
-background:linear-gradient(165deg,rgba(76,29,149,.55),rgba(15,10,45,.92) 55%,rgba(8,47,73,.75));
-border:1px solid rgba(167,139,250,.45);box-shadow:0 10px 30px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.12)}
-.card:before{content:"";position:absolute;inset:0 0 auto 0;height:4px;
-background:linear-gradient(90deg,#e879f9,#6366f1,#22d3ee)}
-.card.on{border-color:#22d3ee;box-shadow:0 0 0 1px #22d3ee,0 0 28px rgba(34,211,238,.55),0 10px 30px rgba(0,0,0,.5)}
-.card.warn{border-color:#facc15;box-shadow:0 0 0 1px #facc15,0 0 30px rgba(250,204,21,.7)}
-.card.warn .timer{color:#fde047;text-shadow:0 0 22px rgba(250,204,21,1)}
-.status{display:inline-block;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:1px;
-background:rgba(100,116,139,.35);color:#cbd5e1;margin-bottom:8px}
-.on .status{background:rgba(34,211,238,.2);color:#67e8f9;box-shadow:0 0 12px rgba(34,211,238,.6)}
-.timer{font-size:38px;font-weight:900;margin:10px 0;letter-spacing:2px;font-variant-numeric:tabular-nums;
-color:#e0e7ff;text-shadow:0 0 18px rgba(129,140,248,.9)}
-.on .timer{color:#fff;text-shadow:0 0 22px rgba(34,211,238,1)}
-.box{padding:16px;border-radius:20px;margin:14px 0;
-background:linear-gradient(165deg,rgba(76,29,149,.45),rgba(10,6,32,.92));
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0}
+.stat,.box,.detail{padding:16px;border-radius:18px;background:linear-gradient(165deg,rgba(76,29,149,.5),rgba(10,6,32,.94));
 border:1px solid rgba(167,139,250,.4);box-shadow:0 10px 30px rgba(0,0,0,.45)}
-.box input{width:min(100%,320px)}
-.item{display:flex;justify-content:space-between;align-items:center;gap:6px;
-background:rgba(3,0,20,.65);border:1px solid rgba(129,140,248,.25);
-padding:6px 10px;border-radius:12px;margin:5px 0;font-size:14px;text-align:left}
+.stat small{color:#c4b5fd;font-weight:700}.stat b{display:block;font-size:27px;margin-top:5px}
+.konten{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px;align-items:start}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:13px}
+.card{position:relative;padding:0 14px 15px;border-radius:19px;text-align:center;overflow:hidden;cursor:pointer;
+background:linear-gradient(165deg,rgba(76,29,149,.55),rgba(15,10,45,.94) 55%,rgba(8,47,73,.75));
+border:1px solid rgba(167,139,250,.45);box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.card.pilih{border-color:#e879f9;box-shadow:0 0 0 1px #e879f9,0 0 26px rgba(232,121,249,.55)}
+.card.on{border-color:#22d3ee;box-shadow:0 0 0 1px #22d3ee,0 0 26px rgba(34,211,238,.5)}
+.card.warn{border-color:#facc15;box-shadow:0 0 0 1px #facc15,0 0 30px rgba(250,204,21,.7)}
+.card.rawat{opacity:.62;filter:grayscale(.5)}
+.foto{height:92px;margin:0 -14px 10px;display:flex;align-items:center;justify-content:center;font-size:52px;
+background:radial-gradient(circle at 50% 120%,rgba(34,211,238,.85),transparent 55%),linear-gradient(135deg,#4c1d95,#111827 55%,#0e7490)}
+.status{display:inline-block;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:1px;background:rgba(100,116,139,.35);color:#cbd5e1}
+.on .status{background:rgba(34,211,238,.2);color:#67e8f9}
+.rawat .status{background:rgba(245,158,11,.25);color:#fcd34d}
+.timer{font-size:34px;font-weight:900;margin:8px 0;letter-spacing:2px;font-variant-numeric:tabular-nums;text-shadow:0 0 18px rgba(129,140,248,.9)}
+.warn .timer{color:#fde047}
+.detail{position:sticky;top:14px}
+.detail .timer{font-size:42px;text-align:center}
+.baris{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid rgba(129,140,248,.18)}
 .total{color:#fde047;font-weight:900;font-size:19px;text-shadow:0 0 14px rgba(253,224,71,.55)}
-#total{color:#fde047;text-shadow:0 0 16px rgba(253,224,71,.6)}
+.box{margin:14px 0}.box input{width:min(100%,320px)}
+.item{display:flex;justify-content:space-between;align-items:center;gap:6px;background:rgba(3,0,20,.65);
+border:1px solid rgba(129,140,248,.25);padding:6px 10px;border-radius:12px;margin:5px 0;font-size:14px;text-align:left}
 #login{max-width:360px;margin:70px auto;display:grid;gap:10px;padding:26px;border-radius:22px;
-background:linear-gradient(165deg,rgba(76,29,149,.6),rgba(10,6,32,.95));
-border:1px solid rgba(167,139,250,.5);box-shadow:0 0 40px rgba(124,58,237,.45)}
+background:linear-gradient(165deg,rgba(76,29,149,.6),rgba(10,6,32,.95));border:1px solid rgba(167,139,250,.5)}
 #riwayat p{background:rgba(10,6,32,.7);border-left:3px solid #7c3aed;padding:9px 12px;border-radius:10px}
-select{max-width:100%}
+#struk{display:none}
+@media(max-width:900px){
+.layout{display:block}.sidebar{height:auto;position:static;padding:12px}
+.logo{margin-bottom:8px}.nav{display:inline-block;width:auto;padding:8px 10px;font-size:13px}
+.konten{display:block}.detail{position:static;margin-top:14px}
+.stats{grid-template-columns:repeat(2,1fr)}
+}
 @media(max-width:600px){
-body{padding:12px}h2{font-size:23px}
+.main{padding:12px}h2{font-size:22px}
 .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.card{padding:13px 9px;border-radius:16px}
-.timer{font-size:25px;letter-spacing:1px}
-button,input,select{font-size:13px;padding:9px}
-.item{font-size:12px}
-.box input{width:100%}
-.running-track{animation-duration:16s}
+.card{padding:0 8px 12px}.foto{height:66px;font-size:38px;margin:0 -8px 8px}
+.timer{font-size:24px}.detail .timer{font-size:36px}
+button,input,select{font-size:13px;padding:9px}.box input{width:100%}
+}
+@media print{
+body{background:#fff;color:#000}#login,#app{display:none!important}
+#struk{display:block;font-family:monospace;white-space:pre-wrap;font-size:14px}
 }
 </style></head><body>
 <div id="login">
@@ -79,26 +91,55 @@ button,input,select{font-size:13px;padding:9px}
 <button onclick="login()">LOGIN</button>
 <p id="err" style="color:#f87171"></p>
 </div>
+
 <div id="app" style="display:none">
+<div class="layout">
+<aside class="sidebar">
+<div class="logo">🎮 RENTAL<br><span>PLAYSTATION</span></div>
+<button class="nav aktif" onclick="ke('atas')">▦ Dashboard</button>
+<button class="nav" onclick="ke('sesiBox')">🎮 Sesi Bermain</button>
+<button class="nav" onclick="ke('cafeBox')">☕ Menu Cafe</button>
+<button class="nav" onclick="ke('trxBox')">🧾 Transaksi</button>
+<button class="nav" onclick="ke('statsBox')">📊 Laporan</button>
+<button class="nav" onclick="ke('aturBox')">⚙️ Pengaturan</button>
+<p id="user" style="color:#c4b5fd"></p>
+<button class="abu" onclick="auth.signOut()">Keluar</button>
+</aside>
+
+<main class="main" id="atas">
 <div class="running"><div class="running-track" id="runningText"></div></div>
 <h2>🎮 Billing Rental PS + Cafe</h2>
-<p><span id="user"></span> <button class="abu" onclick="auth.signOut()">Keluar</button></p>
-<h3>Pendapatan hari ini: <span id="total">Rp0</span></h3>
+<input id="cari" placeholder="🔍 Cari TV, PS, ruangan, nama pelanggan" style="width:min(100%,460px)" oninput="gambar()">
 
-<div class="box"><h3>📢 Running Text</h3>
+<div class="stats" id="statsBox">
+<div class="stat"><small>🖥️ TV AKTIF</small><b id="statAktif">10</b></div>
+<div class="stat"><small>🎮 SEDANG BERMAIN</small><b id="statMain">0</b></div>
+<div class="stat"><small>💰 PENDAPATAN HARI INI</small><b id="total">Rp0</b></div>
+<div class="stat"><small>☕ ORDER CAFE HARI INI</small><b id="statCafe">0</b></div>
+</div>
+
+<div class="konten">
+<section id="sesiBox"><div class="grid" id="grid"></div></section>
+<aside class="detail" id="detail"></aside>
+</div>
+
+<div class="box" id="aturBox"><h3>📢 Running Text</h3>
 <input id="runningInput" placeholder="Tulis promo di sini">
 <button class="hijau" onclick="simpanRunning()">Simpan Teks</button>
 </div>
 
-<div class="box"><h3>☕ Menu Cafe</h3>
+<div class="box" id="cafeBox"><h3>☕ Menu Cafe</h3>
 <input id="menuNama" placeholder="Nama menu, cth: Indomie Goreng">
 <input id="menuHarga" type="number" placeholder="Harga">
 <button class="hijau" onclick="simpanMenu()">Simpan Menu</button>
 <div id="daftarMenu"></div></div>
 
-<div class="grid" id="grid"></div>
-<h3>Riwayat Terakhir</h3><div id="riwayat"></div>
+<div id="trxBox"><h3>🧾 Riwayat Terakhir</h3><div id="riwayat"></div></div>
+</main>
 </div>
+</div>
+<div id="struk"></div>
+
 <script>
 firebase.initializeApp({
 apiKey:"AIzaSyD_rMgg5T2OeBIHzpvZjOUZbNEoa_XTZqY",
@@ -110,19 +151,25 @@ appId:"1:497621564397:web:d686b43d506ab0242e05e4"
 });
 const auth=firebase.auth(), db=firebase.firestore();
 const DEFAULT_UNIT=[
-{ps:"PS3",tarif:5000},{ps:"PS3",tarif:5000},{ps:"PS3",tarif:5000},{ps:"PS3",tarif:5000},{ps:"PS3",tarif:5000},
-{ps:"PS4",tarif:8000},{ps:"PS3",tarif:5000},{ps:"PS3",tarif:5000},{ps:"PS4",tarif:10000},{ps:"PS4",tarif:10000}];
+{ps:"PS3",tarif:5000,ruang:"Ruang Utama"},{ps:"PS3",tarif:5000,ruang:"Ruang Utama"},
+{ps:"PS3",tarif:5000,ruang:"Ruang Utama"},{ps:"PS3",tarif:5000,ruang:"Ruang Utama"},
+{ps:"PS3",tarif:5000,ruang:"Ruang Utama"},{ps:"PS4",tarif:8000,ruang:"Ruang VIP"},
+{ps:"PS3",tarif:5000,ruang:"Ruang Utama"},{ps:"PS3",tarif:5000,ruang:"Ruang Utama"},
+{ps:"PS4",tarif:10000,ruang:"Ruang VIP"},{ps:"PS4",tarif:10000,ruang:"Ruang VIP"}];
 const DEFAULT_MENU=[
 {nama:"Indomie Goreng",harga:10000},{nama:"Indomie Rebus",harga:10000},
 {nama:"Kopi",harga:5000},{nama:"Es Teh",harga:5000},{nama:"Air Mineral",harga:3000}];
 const DEFAULT_RUNNING="🎮 SELAMAT DATANG • PAKET 1 JAM MULAI Rp5.000 • 🎁 FREE 3 MENIT • ☕ INDOMIE + ES TEH READY • ";
-let sesi={}, nama="", units=DEFAULT_UNIT, menus=DEFAULT_MENU, editMenuIdx=-1, dengarSudah=false;
+let sesi={}, nama="", units=DEFAULT_UNIT, menus=DEFAULT_MENU, perawatan=[], editMenuIdx=-1;
+let dengarSudah=false, dipilih=1, orderCafeHariIni=0;
 let sedangStop=new Set();
 const rp=n=>"Rp"+Math.round(n).toLocaleString("id-ID");
 const cafeTotal=s=>(s.cafe||[]).reduce((a,b)=>a+b.harga*b.qty,0);
 const fmt=d=>[d/3600,d/60%60,d%60].map(x=>String(Math.floor(Math.max(0,x))).padStart(2,"0")).join(":");
 const labelSesi=s=>s.gratis?"FREE 3 Menit":s.paketMenit?"Paket "+(s.paketMenit/60)+" jam":null;
+const esc=t=>String(t||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
+function ke(id){document.getElementById(id)?.scrollIntoView({behavior:"smooth"})}
 function tampilRunning(teks){
 let t=(teks||DEFAULT_RUNNING).trim()+" • ";
 runningText.textContent=t+t;
@@ -138,7 +185,7 @@ auth.signInWithEmailAndPassword(email.value.trim(),pass.value)
 .catch(e=>err.textContent="Email / password salah");
 }
 auth.onAuthStateChanged(u=>{
-document.getElementById("login").style.display=u?"none":"grid";
+document.getElementById("login").style.display=u?"none":"block";
 document.getElementById("app").style.display=u?"block":"none";
 if(!u)return;
 nama=u.email.split("@")[0].toUpperCase();
@@ -149,6 +196,9 @@ if(!dengarSudah){dengarSudah=true;dengar();}
 function dengar(){
 db.collection("pengaturan").doc("running").onSnapshot(d=>{
 if(d.exists&&d.data().teks)tampilRunning(d.data().teks);
+});
+db.collection("pengaturan").doc("perawatan").onSnapshot(d=>{
+perawatan=d.exists?(d.data().items||[]):[];gambar();
 });
 db.collection("sesi").onSnapshot(s=>{
 sesi={};s.forEach(d=>sesi[d.id]=d.data());gambar();
@@ -162,15 +212,21 @@ if(d.exists&&d.data().items)menus=d.data().items;gambarMenu();gambar();
 const awal=new Date();awal.setHours(0,0,0,0);
 db.collection("transaksi").where("selesai",">=",awal.getTime())
 .onSnapshot(s=>{
-let tot=0,html="";
+let tot=0,html="";orderCafeHariIni=0;
 s.forEach(d=>{let x=d.data();tot+=x.bayar;
-html=`<p>TV ${x.tv} ${x.ps||""} • ${labelSesi(x)||x.menit+" menit"} • ${rp(x.bayar)}${x.cafeTotal?" (cafe "+rp(x.cafeTotal)+")":""} • ${x.operator}</p>`+html;});
-total.textContent=rp(tot);riwayat.innerHTML=html||"Belum ada";
+orderCafeHariIni+=(x.cafe||[]).reduce((a,b)=>a+(b.qty||0),0);
+html=`<p>TV ${x.tv} ${esc(x.ps)} • ${esc(x.pelanggan||"-")} • ${labelSesi(x)||x.menit+" menit"} • ${rp(x.bayar)}${x.cafeTotal?" (cafe "+rp(x.cafeTotal)+")":""} • ${esc(x.operator)}</p>`+html;});
+total.textContent=rp(tot);riwayat.innerHTML=html||"Belum ada";updateStats();
 });
+}
+function updateStats(){
+statAktif.textContent=units.length-perawatan.filter(Boolean).length;
+statMain.textContent=Object.keys(sesi).length;
+statCafe.textContent=orderCafeHariIni;
 }
 function gambarMenu(){
 daftarMenu.innerHTML=menus.map((m,i)=>
-`<div class="item"><span>${m.nama} - ${rp(m.harga)}</span><span>
+`<div class="item"><span>${esc(m.nama)} - ${rp(m.harga)}</span><span>
 <button class="edit" onclick="editMenu(${i})">Edit</button>
 <button class="abu" onclick="hapusMenu(${i})">Hapus</button></span></div>`).join("")||"Belum ada menu";
 }
@@ -181,46 +237,94 @@ if(editMenuIdx>=0)menus[editMenuIdx]=d;else menus.push(d);
 editMenuIdx=-1;menuNama.value="";menuHarga.value="";
 await db.collection("pengaturan").doc("menu").set({items:menus});
 }
-function editMenu(i){editMenuIdx=i;menuNama.value=menus[i].nama;menuHarga.value=menus[i].harga;window.scrollTo(0,0);}
+function editMenu(i){editMenuIdx=i;menuNama.value=menus[i].nama;menuHarga.value=menus[i].harga;ke("cafeBox");}
 async function hapusMenu(i){
 if(!confirm("Hapus menu "+menus[i].nama+"?"))return;
 menus.splice(i,1);
 await db.collection("pengaturan").doc("menu").set({items:menus});
 }
 async function editUnit(i){
-let ps=prompt("Pilihan PS untuk TV "+i+" (PS3/PS4/PS5):",units[i-1].ps);if(!ps)return;
-let tarif=prompt("Tarif per jam TV "+i+":",units[i-1].tarif);if(!tarif)return;
-units[i-1]={ps:ps.toUpperCase(),tarif:+tarif};
+let u=units[i-1];
+let ps=prompt("Pilihan PS untuk TV "+i+" (PS3/PS4/PS5):",u.ps);if(!ps)return;
+let tarif=prompt("Tarif per jam TV "+i+":",u.tarif);if(!tarif)return;
+let ruang=prompt("Nama ruangan TV "+i+":",u.ruang||"Ruang Utama");if(ruang===null)return;
+units[i-1]={ps:ps.toUpperCase(),tarif:+tarif,ruang:ruang||"Ruang Utama"};
 await db.collection("pengaturan").doc("unit").set({items:units});
 }
-function gambar(){
-grid.innerHTML=units.map((u,idx)=>{
-let i=idx+1,s=sesi[i],on=!!s;
-let ps=on?(s.ps||u.ps):u.ps, tarif=on?(s.tarif||u.tarif):u.tarif;
-return `<div class="card ${on?"on":""}" id="card${i}">
-<span class="status">${on?"● "+(labelSesi(s)||"SEDANG MAIN").toUpperCase():"○ KOSONG"}</span><br>
-<b style="font-size:19px">TV ${i} • ${ps}</b><br>${rp(tarif)}/jam
-<button class="edit" onclick="editUnit(${i})">✏️ Edit</button>
-<div class="timer" id="t${i}">00:00:00</div>
-<div id="b${i}"></div>
-${on?(s.cafe||[]).map((c,ci)=>`<div class="item"><span>${c.nama} x${c.qty}</span>
-<span>${rp(c.harga*c.qty)} <button class="abu" onclick="kurangCafe(${i},${ci})">-</button></span></div>`).join(""):""}
-${on?`<select id="cafe${i}">${menus.map((m,mi)=>`<option value="${mi}">${m.nama} - ${rp(m.harga)}</option>`).join("")}</select>
-<button class="hijau" onclick="tambahCafe(${i})">+ Cafe</button><br>`
-:`<select id="durasi${i}">
-<option value="0">Bebas</option>
+async function togglePerawatan(i){
+if(sesi[i])return alert("TV sedang main, stop dulu baru perawatan");
+perawatan[i-1]=!perawatan[i-1];
+await db.collection("pengaturan").doc("perawatan").set({items:perawatan});
+}
+function pilih(i){dipilih=i;gambar();}
+function opsiDurasi(tarif){
+return `<option value="0">Bebas</option>
 <option value="-3">🎁 FREE 3 Menit - Rp0</option>
 <option value="60">Paket 1 Jam - ${rp(tarif)}</option>
 <option value="120">Paket 2 Jam - ${rp(tarif*2)}</option>
 <option value="180">Paket 3 Jam - ${rp(tarif*3)}</option>
 <option value="240">Paket 4 Jam - ${rp(tarif*4)}</option>
-<option value="300">Paket 5 Jam - ${rp(tarif*5)}</option>
-</select><br>`}
-<br><button class="${on?"stop":""}" onclick="toggle(${i})">${on?"STOP":"▶ MULAI"}</button>
-</div>`;}).join("");
+<option value="300">Paket 5 Jam - ${rp(tarif*5)}</option>`;
 }
-async function tambahCafe(i){
-let m=menus[document.getElementById("cafe"+i).value];if(!m)return;
+function gambar(){
+let q=(document.getElementById("cari")?.value||"").toLowerCase();
+grid.innerHTML=units.map((u,idx)=>{
+let i=idx+1,s=sesi[i],on=!!s,rawat=!!perawatan[idx];
+let ps=on?(s.ps||u.ps):u.ps, tarif=on?(s.tarif||u.tarif):u.tarif;
+let ruang=on?(s.ruang||u.ruang||""): (u.ruang||"");
+let pelanggan=on?(s.pelanggan||""):"";
+let teks=("tv "+i+" "+ps+" "+ruang+" "+pelanggan).toLowerCase();
+if(q&&!teks.includes(q))return "";
+return `<div class="card ${on?"on":""} ${rawat?"rawat":""} ${dipilih==i?"pilih":""}" id="card${i}" onclick="pilih(${i})">
+<div class="foto">🎮</div>
+<span class="status">${rawat?"🛠 PERAWATAN":on?(s.pauseMulai?"⏸ ISTIRAHAT":"● "+(labelSesi(s)||"BERLANGSUNG").toUpperCase()):"○ SIAP"}</span>
+<div style="margin-top:8px"><b style="font-size:18px">TV ${i} • ${esc(ps)}</b>
+<button class="edit" onclick="event.stopPropagation();editUnit(${i})">✏️</button><br>
+<small>${esc(ruang)} • ${rp(tarif)}/jam</small>
+${pelanggan?`<br>👤 <b>${esc(pelanggan)}</b>`:""}</div>
+<div class="timer" id="t${i}">00:00:00</div>
+<div id="b${i}"></div>
+${on?(s.cafe||[]).map((c,ci)=>`<div class="item"><span>${esc(c.nama)} x${c.qty}</span>
+<span>${rp(c.harga*c.qty)} <button class="abu" onclick="event.stopPropagation();kurangCafe(${i},${ci})">-</button></span></div>`).join(""):""}
+${on?`<select id="cafe${i}" onclick="event.stopPropagation()">${menus.map((m,mi)=>`<option value="${mi}">${esc(m.nama)} - ${rp(m.harga)}</option>`).join("")}</select>
+<button class="hijau" onclick="event.stopPropagation();tambahCafe(${i},'cafe${i}')">+ Cafe</button><br>`
+:rawat?`<br><button class="kuning" onclick="event.stopPropagation();togglePerawatan(${i})">Selesai Perawatan</button>`
+:`<input id="nama${i}" placeholder="Nama pelanggan" onclick="event.stopPropagation()" style="width:100%">
+<select id="durasi${i}" onclick="event.stopPropagation()">${opsiDurasi(tarif)}</select><br>`}
+${rawat?"":`<br><button class="${on?"stop":""}" onclick="event.stopPropagation();toggle(${i})">${on?"STOP":"▶ MULAI"}</button>
+${on?`<button class="kuning" onclick="event.stopPropagation();togglePause(${i})">${s.pauseMulai?"▶ Lanjut":"⏸ Istirahat"}</button>`:""}`}
+</div>`;}).join("")||"<p>Tidak ada TV yang cocok</p>";
+gambarDetail();updateStats();
+}
+function gambarDetail(){
+let i=dipilih,u=units[i-1];if(!u)return;
+let s=sesi[i],on=!!s,rawat=!!perawatan[i-1];
+let ps=on?(s.ps||u.ps):u.ps, tarif=on?(s.tarif||u.tarif):u.tarif;
+let ruang=on?(s.ruang||u.ruang||""):(u.ruang||"");
+detail.innerHTML=`<h3 style="margin-top:0">📺 Detail TV ${i}</h3>
+<div class="foto" style="margin:0 0 10px;border-radius:14px">🎮</div>
+<div class="baris"><span>Unit</span><b>${esc(ps)}</b></div>
+<div class="baris"><span>Ruangan</span><b>${esc(ruang)}</b></div>
+<div class="baris"><span>Pelanggan</span><b>${esc(on?(s.pelanggan||"-"):"-")}</b></div>
+<div class="baris"><span>Status</span><b>${rawat?"Perawatan":on?(s.pauseMulai?"Istirahat":labelSesi(s)||"Berlangsung"):"Siap"}</b></div>
+<div class="timer" id="tDetail">00:00:00</div>
+<div id="bDetail" style="text-align:center"></div>
+${on?`<h3>☕ Order Cafe</h3>
+${(s.cafe||[]).map((c,ci)=>`<div class="item"><span>${esc(c.nama)} x${c.qty}</span>
+<span>${rp(c.harga*c.qty)} <button class="abu" onclick="kurangCafe(${i},${ci})">-</button></span></div>`).join("")||"<p>Belum ada order</p>"}
+<select id="cafeDetail" style="width:100%">${menus.map((m,mi)=>`<option value="${mi}">${esc(m.nama)} - ${rp(m.harga)}</option>`).join("")}</select>
+<button class="hijau" style="width:100%" onclick="tambahCafe(${i},'cafeDetail')">+ Tambah Cafe</button>
+<button class="kuning" style="width:100%" onclick="togglePause(${i})">${s.pauseMulai?"▶ Lanjut Main":"⏸ Istirahat"}</button>
+<button class="abu" style="width:100%" onclick="cetakStruk(${i})">🧾 Cetak Struk</button>
+<button class="stop" style="width:100%" onclick="toggle(${i})">STOP / BAYAR</button>`
+:rawat?`<button class="kuning" style="width:100%" onclick="togglePerawatan(${i})">Selesai Perawatan</button>`
+:`<input id="namaDetail" placeholder="Nama pelanggan" style="width:100%">
+<select id="durasiDetail" style="width:100%">${opsiDurasi(tarif)}</select>
+<button style="width:100%" onclick="mulaiDariDetail(${i})">▶ MULAI MAIN</button>
+<button class="kuning" style="width:100%" onclick="togglePerawatan(${i})">🛠 Set Perawatan</button>`}`;
+}
+async function tambahCafe(i,idSelect){
+let m=menus[document.getElementById(idSelect).value];if(!m)return;
 let cafe=[...(sesi[i].cafe||[])];
 let ada=cafe.find(c=>c.nama==m.nama);
 if(ada)ada.qty++;else cafe.push({nama:m.nama,harga:m.harga,qty:1});
@@ -231,9 +335,30 @@ let cafe=[...(sesi[i].cafe||[])];
 cafe[ci].qty--;if(cafe[ci].qty<1)cafe.splice(ci,1);
 await db.collection("sesi").doc(""+i).update({cafe});
 }
+async function togglePause(i){
+let s=sesi[i];if(!s)return;
+if(!s.pauseMulai){
+await db.collection("sesi").doc(""+i).update({pauseMulai:Date.now()});
+}else{
+let jeda=Date.now()-s.pauseMulai;
+await db.collection("sesi").doc(""+i).update({
+pauseMulai:0,
+totalPause:(s.totalPause||0)+jeda,
+selesaiPada:s.selesaiPada?s.selesaiPada+jeda:0});
+}
+}
+function durasiMainMs(s){
+let akhir=s.pauseMulai||Date.now();
+return Math.max(0,akhir-s.mulai-(s.totalPause||0));
+}
+function sisaPaketDetik(s){
+if(!s.paketMenit||!s.selesaiPada)return 0;
+let acuan=s.pauseMulai||Date.now();
+return Math.ceil((s.selesaiPada-acuan)/1000);
+}
 function hitungBayar(i,s){
 let tarif=s.tarif||units[i-1].tarif;
-let menit=Math.max(1,Math.ceil((Date.now()-s.mulai)/60000));
+let menit=Math.max(1,Math.ceil(durasiMainMs(s)/60000));
 let billing=s.gratis?0:s.paketMenit?s.paketMenit/60*tarif:menit/60*tarif;
 let cafe=cafeTotal(s);
 return {tarif,menit,billing,cafe,bayar:billing+cafe};
@@ -241,7 +366,7 @@ return {tarif,menit,billing,cafe,bayar:billing+cafe};
 async function selesaikan(i,otomatis){
 let s=sesi[i];if(!s||sedangStop.has(i))return;
 let h=hitungBayar(i,s);
-if(!otomatis&&!confirm(`TV ${i} ${s.ps||""}\n${labelSesi(s)||h.menit+" menit"}\nBilling ${rp(h.billing)}\nCafe ${rp(h.cafe)}\nTOTAL BAYAR ${rp(h.bayar)}`))return;
+if(!otomatis&&!confirm(`TV ${i} ${s.ps||""}\n${s.pelanggan||""}\n${labelSesi(s)||h.menit+" menit"}\nBilling ${rp(h.billing)}\nCafe ${rp(h.cafe)}\nTOTAL BAYAR ${rp(h.bayar)}`))return;
 sedangStop.add(i);
 try{
 await db.runTransaction(async tx=>{
@@ -250,7 +375,8 @@ let doc=await tx.get(refSesi);
 if(!doc.exists)return;
 let x=doc.data(), hh=hitungBayar(i,x);
 let refTrx=db.collection("transaksi").doc(i+"_"+x.mulai);
-tx.set(refTrx,{tv:i,ps:x.ps||"",tarif:hh.tarif,menit:hh.menit,paketMenit:x.paketMenit||0,gratis:!!x.gratis,
+tx.set(refTrx,{tv:i,ps:x.ps||"",ruang:x.ruang||"",pelanggan:x.pelanggan||"",
+tarif:hh.tarif,menit:hh.menit,paketMenit:x.paketMenit||0,gratis:!!x.gratis,
 billing:hh.billing,cafeTotal:hh.cafe,cafe:x.cafe||[],bayar:hh.bayar,
 operator:otomatis?(x.operator||nama):nama,selesai:Date.now(),otomatis:!!otomatis});
 tx.delete(refSesi);
@@ -258,6 +384,26 @@ tx.delete(refSesi);
 if(otomatis){bunyi();alert(`⏰ TV ${i} WAKTU HABIS\nOtomatis STOP\nTOTAL BAYAR ${rp(h.bayar)}`);}
 }catch(e){console.log(e);}
 sedangStop.delete(i);
+}
+function cetakStruk(i){
+let s=sesi[i];if(!s)return alert("TV belum main");
+let h=hitungBayar(i,s);
+let cafe=(s.cafe||[]).map(c=>`${c.nama} x${c.qty}  ${rp(c.harga*c.qty)}`).join("\n")||"-";
+struk.textContent=
+`RENTAL PLAYSTATION
+
+TV ${i} ${s.ps||""} (${s.ruang||""})
+Pelanggan: ${s.pelanggan||"-"}
+${labelSesi(s)||h.menit+" menit"}
+Operator: ${s.operator||nama}
+
+Billing: ${rp(h.billing)}
+Cafe:
+${cafe}
+
+TOTAL: ${rp(h.bayar)}
+Terima kasih!`;
+window.print();
 }
 function bunyi(){
 try{
@@ -269,38 +415,57 @@ o.start(ctx.currentTime+t/1000);o.stop(ctx.currentTime+t/1000+.18);
 });
 }catch(e){}
 }
-async function toggle(i){
-if(!sesi[i]){
-let pilihan=+document.getElementById("durasi"+i).value;
+async function mulaiSesi(i,pilihan,pelanggan){
+if(perawatan[i-1])return alert("TV sedang perawatan");
 let gratis=pilihan<0, paketMenit=Math.abs(pilihan);
 let mulai=Date.now();
 await db.collection("sesi").doc(""+i).set({
-mulai,operator:nama,ps:units[i-1].ps,tarif:units[i-1].tarif,cafe:[],
-paketMenit,gratis,selesaiPada:paketMenit?mulai+paketMenit*60000:0});
+mulai,operator:nama,ps:units[i-1].ps,tarif:units[i-1].tarif,
+ruang:units[i-1].ruang||"Ruang Utama",pelanggan:pelanggan||"",cafe:[],
+paketMenit,gratis,pauseMulai:0,totalPause:0,
+selesaiPada:paketMenit?mulai+paketMenit*60000:0});
+}
+async function mulaiDariDetail(i){
+await mulaiSesi(i,+durasiDetail.value,namaDetail.value.trim());
+}
+async function toggle(i){
+dipilih=i;
+if(!sesi[i]){
+let pilihan=+document.getElementById("durasi"+i).value;
+let pelanggan=document.getElementById("nama"+i).value.trim();
+await mulaiSesi(i,pilihan,pelanggan);
 }else{
 await selesaikan(i,false);
 }
 }
 setInterval(()=>{
 units.forEach((u,idx)=>{
-let i=idx+1,el=document.getElementById("t"+i);if(!el)return;
-let s=sesi[i];
-if(!s){el.textContent="00:00:00";return;}
-let tarif=s.tarif||u.tarif, billing;
+let i=idx+1,s=sesi[i];
+let el=document.getElementById("t"+i);
+let tarif=s?(s.tarif||u.tarif):u.tarif, billing=0, teksTimer="00:00:00";
+if(s){
 if(s.paketMenit&&s.selesaiPada){
-let sisa=Math.ceil((s.selesaiPada-Date.now())/1000);
-el.textContent=fmt(sisa);
+let sisa=sisaPaketDetik(s);
+teksTimer=fmt(sisa);
 billing=s.gratis?0:s.paketMenit/60*tarif;
-document.getElementById("card"+i)?.classList.toggle("warn",sisa<=300&&sisa>0);
-if(sisa<=0)selesaikan(i,true);
+document.getElementById("card"+i)?.classList.toggle("warn",sisa<=300&&sisa>0&&!s.pauseMulai);
+if(sisa<=0&&!s.pauseMulai)selesaikan(i,true);
 }else{
-let d=Math.floor((Date.now()-s.mulai)/1000);
-el.textContent=fmt(d);
+let d=Math.floor(durasiMainMs(s)/1000);
+teksTimer=fmt(d);
 billing=d/3600*tarif;
 }
-document.getElementById("b"+i).innerHTML=
-`Billing ${rp(billing)}<br>Cafe ${rp(cafeTotal(s))}<br>
+}
+if(el)el.textContent=teksTimer;
+let b=document.getElementById("b"+i);
+if(b&&s)b.innerHTML=`Billing ${rp(billing)}<br>Cafe ${rp(cafeTotal(s))}<br>
 <span class="total">TOTAL ${rp(billing+cafeTotal(s))}</span>`;
+if(i===dipilih){
+let td=document.getElementById("tDetail"),bd=document.getElementById("bDetail");
+if(td)td.textContent=teksTimer;
+if(bd)bd.innerHTML=s?`Billing ${rp(billing)} • Cafe ${rp(cafeTotal(s))}<br>
+<span class="total">TOTAL ${rp(billing+cafeTotal(s))}</span>`:"";
+}
 });
 },1000);
 </script></body></html>
