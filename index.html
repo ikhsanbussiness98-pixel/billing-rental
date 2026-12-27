@@ -223,6 +223,7 @@ const jam=t=>new Date(t).toLocaleString("id-ID",{day:"2-digit",month:"short",yea
 const cafeTotal=s=>(s.cafe||[]).reduce((a,b)=>a+b.harga*b.qty,0);
 const fmt=d=>[d/3600,d/60%60,d%60].map(x=>String(Math.floor(Math.max(0,x))).padStart(2,"0")).join(":");
 const labelSesi=s=>s.gratis?"FREE 3 Menit":s.paketMenit?"Paket "+(s.paketMenit/60)+" jam":null;
+const labelMetode=m=>m==="QRIS"?"📱 QRIS":"💵 Cash";
 const esc=t=>String(t||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function hanyaAdmin(){
 if(isAdmin)return true;
@@ -308,15 +309,16 @@ if(x.metode==="QRIS")qris+=x.bayar||0;else cash+=x.bayar||0;
 await ref.set({operator:nama,email:emailLogin,mulai:shiftMulai,jumlah,billing,cafe,total:totalBayar,cash,qris});
 }
 function tutupPopup(){popupShift.classList.remove("tampil");}
-function pilihanMetodeHTML(){
+function pilihanMetodeHTML(metodeAwal){
+let m=metodeAwal==="QRIS"?"QRIS":"Cash";
 return `<div class="popup-metode-label">METODE PEMBAYARAN</div>
 <div class="popup-metode">
-<button data-metode="Cash" class="aktif">💵 Cash</button>
-<button data-metode="QRIS">📱 QRIS</button>
+<button data-metode="Cash" class="${m==="Cash"?"aktif":""}">💵 Cash</button>
+<button data-metode="QRIS" class="${m==="QRIS"?"aktif":""}">📱 QRIS</button>
 </div>`;
 }
-function pasangPilihanMetode(){
-let terpilih="Cash";
+function pasangPilihanMetode(metodeAwal){
+let terpilih=metodeAwal==="QRIS"?"QRIS":"Cash";
 popupIsi.querySelectorAll("[data-metode]").forEach(b=>{
 b.onclick=()=>{
 terpilih=b.dataset.metode;
@@ -387,13 +389,13 @@ popupIsi.innerHTML=`
 </div>
 ${cafe}
 <div class="popup-total"><small>💰 TOTAL BAYAR</small><b>${rp(h.bayar)}</b></div>
-${pilihanMetodeHTML()}
+${pilihanMetodeHTML(s.metode)}
 <div class="popup-tombol">
 <button class="abu" id="popupBatal">Batal</button>
 <button class="hijau" id="popupBayarBtn">✅ Bayar &amp; Stop</button>
 </div>`;
 popupShift.classList.add("tampil");
-let ambilMetode=pasangPilihanMetode();
+let ambilMetode=pasangPilihanMetode(s.metode);
 document.getElementById("popupBatal").onclick=()=>{tutupPopup();resolve(null);};
 document.getElementById("popupBayarBtn").onclick=()=>{tutupPopup();resolve(ambilMetode());};
 });
@@ -411,12 +413,12 @@ Otomatis STOP</div>
 <div class="popup-kartu"><small>☕ CAFE</small><b>${rp(h.cafe)}</b></div>
 </div>
 <div class="popup-total"><small>💰 TOTAL BAYAR</small><b>${rp(h.bayar)}</b></div>
-${pilihanMetodeHTML()}
+${pilihanMetodeHTML(s.metode)}
 <div class="popup-tombol" style="grid-template-columns:1fr">
 <button class="hijau" id="popupBayarBtn">✅ Bayar &amp; Stop</button>
 </div>`;
 popupShift.classList.add("tampil");
-let ambilMetode=pasangPilihanMetode();
+let ambilMetode=pasangPilihanMetode(s.metode);
 document.getElementById("popupBayarBtn").onclick=()=>{tutupPopup();resolve(ambilMetode());};
 });
 }
@@ -547,7 +549,7 @@ db.collection("transaksi").where("selesai",">=",awal.getTime())
 let tot=0,html="";orderCafeHariIni=0;
 s.forEach(d=>{let x=d.data();tot+=x.bayar;
 orderCafeHariIni+=(x.cafe||[]).reduce((a,b)=>a+(b.qty||0),0);
-html=`<p>TV ${x.tv} ${esc(x.ps)} • ${esc(x.pelanggan||"-")} • ${labelSesi(x)||x.menit+" menit"} • ${rp(x.bayar)} ${x.metode==="QRIS"?"📱 QRIS":"💵 Cash"}${x.cafeTotal?" (cafe "+rp(x.cafeTotal)+")":""} • ${esc(x.operator)}</p>`+html;});
+html=`<p>TV ${x.tv} ${esc(x.ps)} • ${esc(x.pelanggan||"-")} • ${labelSesi(x)||x.menit+" menit"} • ${rp(x.bayar)} ${labelMetode(x.metode)}${x.cafeTotal?" (cafe "+rp(x.cafeTotal)+")":""} • ${esc(x.operator)}</p>`+html;});
 total.textContent=rp(tot);riwayat.innerHTML=html||"Belum ada";updateStats();
 });
 }
@@ -605,6 +607,10 @@ return `<option value="0">Bebas</option>
 <option value="240">Paket 4 Jam - ${rp(tarif*4)}</option>
 <option value="300">Paket 5 Jam - ${rp(tarif*5)}</option>`;
 }
+function opsiMetode(){
+return `<option value="Cash">💵 Cash</option>
+<option value="QRIS">📱 QRIS</option>`;
+}
 function gambar(){
 let q=(document.getElementById("cari")?.value||"").toLowerCase();
 grid.innerHTML=units.map((u,idx)=>{
@@ -620,7 +626,8 @@ return `<div class="card ${on?"on":""} ${rawat?"rawat":""} ${dipilih==i?"pilih":
 <div style="margin-top:8px"><b style="font-size:18px">TV ${i} • ${esc(ps)}</b>
 ${isAdmin?`<button class="edit" onclick="event.stopPropagation();editUnit(${i})">✏️</button>`:""}<br>
 <small>${esc(ruang)} • ${rp(tarif)}/jam</small>
-${pelanggan?`<br>👤 <b>${esc(pelanggan)}</b>`:""}</div>
+${pelanggan?`<br>👤 <b>${esc(pelanggan)}</b>`:""}
+${on?`<br><small>${labelMetode(s.metode)}</small>`:""}</div>
 <div class="timer" id="t${i}">00:00:00</div>
 <div id="b${i}"></div>
 ${on?(s.cafe||[]).map((c,ci)=>`<div class="item"><span>${esc(c.nama)} x${c.qty}</span>
@@ -629,7 +636,8 @@ ${on?`<select id="cafe${i}" onclick="event.stopPropagation()">${menus.map((m,mi)
 <button class="hijau" onclick="event.stopPropagation();tambahCafe(${i},'cafe${i}')">+ Cafe</button><br>`
 :rawat?(isAdmin?`<br><button class="kuning" onclick="event.stopPropagation();togglePerawatan(${i})">Selesai Perawatan</button>`:"")
 :`<input id="nama${i}" placeholder="Nama pelanggan" onclick="event.stopPropagation()" style="width:100%">
-<select id="durasi${i}" onclick="event.stopPropagation()">${opsiDurasi(tarif)}</select><br>`}
+<select id="durasi${i}" onclick="event.stopPropagation()">${opsiDurasi(tarif)}</select>
+<select id="metode${i}" onclick="event.stopPropagation()">${opsiMetode()}</select><br>`}
 ${rawat?"":`<br><button class="${on?"stop":""}" onclick="event.stopPropagation();toggle(${i})">${on?"STOP":"▶ MULAI"}</button>
 ${on?`<button class="kuning" onclick="event.stopPropagation();togglePause(${i})">${s.pauseMulai?"▶ Lanjut":"⏸ Istirahat"}</button>
 <button class="abu" onclick="event.stopPropagation();pindahTV(${i})">🔀 Pindah</button>`:""}`}
@@ -647,6 +655,7 @@ detail.innerHTML=`<h3 style="margin-top:0">📺 Detail TV ${i}</h3>
 <div class="baris"><span>Ruangan</span><b>${esc(ruang)}</b></div>
 <div class="baris"><span>Pelanggan</span><b>${esc(on?(s.pelanggan||"-"):"-")}</b></div>
 <div class="baris"><span>Status</span><b>${rawat?"Perawatan":on?(s.pauseMulai?"Istirahat":labelSesi(s)||"Berlangsung"):"Siap"}</b></div>
+${on?`<div class="baris"><span>Pembayaran</span><b>${labelMetode(s.metode)}</b></div>`:""}
 <div class="timer" id="tDetail">00:00:00</div>
 <div id="bDetail" style="text-align:center"></div>
 ${on?`<h3>☕ Order Cafe</h3>
@@ -661,6 +670,7 @@ ${(s.cafe||[]).map((c,ci)=>`<div class="item"><span>${esc(c.nama)} x${c.qty}</sp
 :rawat?(isAdmin?`<button class="kuning" style="width:100%" onclick="togglePerawatan(${i})">Selesai Perawatan</button>`:"<p>TV sedang perawatan</p>")
 :`<input id="namaDetail" placeholder="Nama pelanggan" style="width:100%">
 <select id="durasiDetail" style="width:100%">${opsiDurasi(tarif)}</select>
+<select id="metodeDetail" style="width:100%">${opsiMetode()}</select>
 <button style="width:100%" onclick="mulaiDariDetail(${i})">▶ MULAI MAIN</button>
 ${isAdmin?`<button class="kuning" style="width:100%" onclick="togglePerawatan(${i})">🛠 Set Perawatan</button>`:""}`}`;
 }
@@ -750,6 +760,7 @@ struk.textContent=
 TV ${i} ${s.ps||""} (${s.ruang||""})
 Pelanggan: ${s.pelanggan||"-"}
 ${labelSesi(s)||h.menit+" menit"}
+Pembayaran: ${s.metode||"Cash"}
 Operator: ${s.operator||nama}
 
 Billing: ${rp(h.billing)}
@@ -770,26 +781,28 @@ o.start(ctx.currentTime+t/1000);o.stop(ctx.currentTime+t/1000+.18);
 });
 }catch(e){}
 }
-async function mulaiSesi(i,pilihan,pelanggan){
+async function mulaiSesi(i,pilihan,pelanggan,metode){
 if(perawatan[i-1])return alert("TV sedang perawatan");
 let gratis=pilihan<0, paketMenit=Math.abs(pilihan);
 let mulai=Date.now();
 await db.collection("sesi").doc(""+i).set({
 mulai,operator:nama,operatorEmail:emailLogin,shiftMulai,
 ps:units[i-1].ps,tarif:units[i-1].tarif,
-ruang:units[i-1].ruang||"Ruang Utama",pelanggan:pelanggan||"",cafe:[],
+ruang:units[i-1].ruang||"Ruang Utama",pelanggan:pelanggan||"",
+metode:metode==="QRIS"?"QRIS":"Cash",cafe:[],
 paketMenit,gratis,pauseMulai:0,totalPause:0,
 selesaiPada:paketMenit?mulai+paketMenit*60000:0});
 }
 async function mulaiDariDetail(i){
-await mulaiSesi(i,+durasiDetail.value,namaDetail.value.trim());
+await mulaiSesi(i,+durasiDetail.value,namaDetail.value.trim(),metodeDetail.value);
 }
 async function toggle(i){
 dipilih=i;
 if(!sesi[i]){
 let pilihan=+document.getElementById("durasi"+i).value;
 let pelanggan=document.getElementById("nama"+i).value.trim();
-await mulaiSesi(i,pilihan,pelanggan);
+let metode=document.getElementById("metode"+i).value;
+await mulaiSesi(i,pilihan,pelanggan,metode);
 }else{
 await selesaikan(i,false);
 }
