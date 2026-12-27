@@ -97,6 +97,12 @@ border:1px solid rgba(253,224,71,.55);box-shadow:0 0 24px rgba(253,224,71,.22)}
 .popup-tv{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0}
 .popup-tv button{padding:14px 6px;border-radius:16px;margin:0;line-height:1.5}
 .popup-tv small{display:block;font-weight:700;opacity:.85}
+.popup-metode{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 4px}
+.popup-metode button{padding:16px 8px;border-radius:16px;margin:0;font-size:17px;
+background:rgba(3,0,20,.62);border:2px solid rgba(129,140,248,.4);box-shadow:none;color:#c4b5fd}
+.popup-metode button.aktif{background:linear-gradient(90deg,#059669,#0891b2);color:#fff;
+border-color:#22d3ee;box-shadow:0 0 22px rgba(34,211,238,.65)}
+.popup-metode-label{color:#c4b5fd;font-weight:800;font-size:12px;letter-spacing:1px;margin-top:14px}
 @media(max-width:900px){
 .layout{display:block}.sidebar{height:auto;position:static;padding:12px}
 .logo{margin-bottom:8px}.nav{display:inline-block;width:auto;padding:8px 10px;font-size:13px}
@@ -260,10 +266,11 @@ hasilPeriode.innerHTML="Menghitung...";
 try{
 let snap=await db.collection("transaksi")
 .where("selesai",">=",mulai).where("selesai","<=",selesai).get();
-let jumlah=0,billing=0,cafe=0,totalBayar=0,perOperator={},perTV={};
+let jumlah=0,billing=0,cafe=0,totalBayar=0,cash=0,qris=0,perOperator={},perTV={};
 snap.forEach(d=>{
 let x=d.data();
 jumlah++;billing+=x.billing||0;cafe+=x.cafeTotal||0;totalBayar+=x.bayar||0;
+if(x.metode==="QRIS")qris+=x.bayar||0;else cash+=x.bayar||0;
 let op=x.operator||"-";
 perOperator[op]=(perOperator[op]||0)+(x.bayar||0);
 perTV[x.tv]=(perTV[x.tv]||0)+(x.bayar||0);
@@ -277,6 +284,8 @@ hasilPeriode.innerHTML=
 <div class="baris"><span>Jumlah transaksi</span><b>${jumlah}x</b></div>
 <div class="baris"><span>Pendapatan Billing</span><b>${rp(billing)}</b></div>
 <div class="baris"><span>Pendapatan Cafe</span><b>${rp(cafe)}</b></div>
+<div class="baris"><span>💵 Cash</span><b>${rp(cash)}</b></div>
+<div class="baris"><span>📱 QRIS</span><b>${rp(qris)}</b></div>
 <div class="baris"><span>TOTAL PENDAPATAN</span><span class="total">${rp(totalBayar)}</span></div>
 <h3>Per Operator</h3>${rincianOperator}
 <h3>Per TV</h3>${rincianTV}`;
@@ -289,17 +298,37 @@ let ref=db.collection("shiftAktif").doc(emailLogin);
 let doc=await ref.get();
 if(doc.exists)return;
 let snap=await db.collection("transaksi").where("selesai",">=",shiftMulai).get();
-let jumlah=0,billing=0,cafe=0,totalBayar=0;
+let jumlah=0,billing=0,cafe=0,totalBayar=0,cash=0,qris=0;
 snap.forEach(d=>{
 let x=d.data();
 if(x.operator!==nama)return;
 jumlah++;billing+=x.billing||0;cafe+=x.cafeTotal||0;totalBayar+=x.bayar||0;
+if(x.metode==="QRIS")qris+=x.bayar||0;else cash+=x.bayar||0;
 });
-await ref.set({operator:nama,email:emailLogin,mulai:shiftMulai,jumlah,billing,cafe,total:totalBayar});
+await ref.set({operator:nama,email:emailLogin,mulai:shiftMulai,jumlah,billing,cafe,total:totalBayar,cash,qris});
 }
 function tutupPopup(){popupShift.classList.remove("tampil");}
+function pilihanMetodeHTML(){
+return `<div class="popup-metode-label">METODE PEMBAYARAN</div>
+<div class="popup-metode">
+<button data-metode="Cash" class="aktif">💵 Cash</button>
+<button data-metode="QRIS">📱 QRIS</button>
+</div>`;
+}
+function pasangPilihanMetode(){
+let terpilih="Cash";
+popupIsi.querySelectorAll("[data-metode]").forEach(b=>{
+b.onclick=()=>{
+terpilih=b.dataset.metode;
+popupIsi.querySelectorAll("[data-metode]").forEach(x=>x.classList.toggle("aktif",x===b));
+};
+});
+return ()=>terpilih;
+}
 function popupLaporanShift(x,selesai,tvMain){
 return new Promise(resolve=>{
+let cash=x.cash!==undefined?x.cash:(x.total||0);
+let qris=x.qris||0;
 popupIsi.innerHTML=`
 <div class="popup-ikon">🔄</div>
 <h2>Laporan Ganti Shift</h2>
@@ -309,6 +338,10 @@ popupIsi.innerHTML=`
 <div class="popup-kartu"><small>🧾 TRANSAKSI</small><b>${x.jumlah||0}x</b></div>
 <div class="popup-kartu"><small>🎮 BILLING</small><b>${rp(x.billing||0)}</b></div>
 <div class="popup-kartu"><small>☕ CAFE</small><b>${rp(x.cafe||0)}</b></div>
+</div>
+<div class="popup-grid dua" style="margin-top:0">
+<div class="popup-kartu"><small>💵 CASH</small><b>${rp(cash)}</b></div>
+<div class="popup-kartu"><small>📱 QRIS</small><b>${rp(qris)}</b></div>
 </div>
 <div class="popup-total"><small>💰 TOTAL PENDAPATAN</small><b>${rp(x.total||0)}</b></div>
 ${tvMain.length?`<div class="popup-warn">⚠️ Masih ada TV main: <b>${tvMain.map(i=>"TV "+i).join(", ")}</b><br>Belum masuk pendapatan di atas.</div>`:""}
@@ -321,12 +354,17 @@ document.getElementById("popupBatal").onclick=()=>{tutupPopup();resolve(false);}
 document.getElementById("popupLogout").onclick=()=>{tutupPopup();resolve(true);};
 });
 }
-function popupShiftSelesai(totalBayar){
+function popupShiftSelesai(x){
+let cash=x.cash!==undefined?x.cash:(x.total||0);
 popupIsi.innerHTML=`
 <div class="popup-ikon">✅</div>
 <h2>Shift Selesai</h2>
 <div class="popup-operator">👤 ${esc(nama)}</div>
-<div class="popup-total"><small>💰 TOTAL PENDAPATAN</small><b>${rp(totalBayar)}</b></div>
+<div class="popup-grid dua">
+<div class="popup-kartu"><small>💵 CASH</small><b>${rp(cash)}</b></div>
+<div class="popup-kartu"><small>📱 QRIS</small><b>${rp(x.qris||0)}</b></div>
+</div>
+<div class="popup-total"><small>💰 TOTAL PENDAPATAN</small><b>${rp(x.total||0)}</b></div>
 <p style="color:#c4b5fd">Laporan shift sudah tersimpan.<br>Sampai jumpa di shift berikutnya 👋</p>
 <div class="popup-tombol" style="grid-template-columns:1fr">
 <button id="popupTutup">Tutup</button>
@@ -349,16 +387,19 @@ popupIsi.innerHTML=`
 </div>
 ${cafe}
 <div class="popup-total"><small>💰 TOTAL BAYAR</small><b>${rp(h.bayar)}</b></div>
+${pilihanMetodeHTML()}
 <div class="popup-tombol">
 <button class="abu" id="popupBatal">Batal</button>
 <button class="hijau" id="popupBayarBtn">✅ Bayar &amp; Stop</button>
 </div>`;
 popupShift.classList.add("tampil");
-document.getElementById("popupBatal").onclick=()=>{tutupPopup();resolve(false);};
-document.getElementById("popupBayarBtn").onclick=()=>{tutupPopup();resolve(true);};
+let ambilMetode=pasangPilihanMetode();
+document.getElementById("popupBatal").onclick=()=>{tutupPopup();resolve(null);};
+document.getElementById("popupBayarBtn").onclick=()=>{tutupPopup();resolve(ambilMetode());};
 });
 }
 function popupWaktuHabis(i,s,h){
+return new Promise(resolve=>{
 popupIsi.innerHTML=`
 <div class="popup-ikon">⏰</div>
 <h2>Waktu Habis!</h2>
@@ -370,11 +411,14 @@ Otomatis STOP</div>
 <div class="popup-kartu"><small>☕ CAFE</small><b>${rp(h.cafe)}</b></div>
 </div>
 <div class="popup-total"><small>💰 TOTAL BAYAR</small><b>${rp(h.bayar)}</b></div>
+${pilihanMetodeHTML()}
 <div class="popup-tombol" style="grid-template-columns:1fr">
-<button class="hijau" id="popupTutup">✅ OK, Sudah Bayar</button>
+<button class="hijau" id="popupBayarBtn">✅ Bayar &amp; Stop</button>
 </div>`;
 popupShift.classList.add("tampil");
-document.getElementById("popupTutup").onclick=tutupPopup;
+let ambilMetode=pasangPilihanMetode();
+document.getElementById("popupBayarBtn").onclick=()=>{tutupPopup();resolve(ambilMetode());};
+});
 }
 async function pindahTV(i){
 let s=sesi[i];if(!s)return;
@@ -457,19 +501,20 @@ try{
 let selesai=Date.now();
 await siapkanCounterShift();
 let doc=await db.collection("shiftAktif").doc(emailLogin).get();
-let x=doc.exists?doc.data():{jumlah:0,billing:0,cafe:0,total:0};
+let x=doc.exists?doc.data():{jumlah:0,billing:0,cafe:0,total:0,cash:0,qris:0};
 let tvMain=Object.keys(sesi);
 let lanjut=await popupLaporanShift(x,selesai,tvMain);
 if(!lanjut)return;
 await db.collection("riwayatShift").add({
 operator:nama,email:emailLogin,mulai:shiftMulai,selesai,
-jumlah:x.jumlah||0,billing:x.billing||0,cafe:x.cafe||0,total:x.total||0,tvMasihMain:tvMain});
+jumlah:x.jumlah||0,billing:x.billing||0,cafe:x.cafe||0,total:x.total||0,
+cash:x.cash!==undefined?x.cash:(x.total||0),qris:x.qris||0,tvMasihMain:tvMain});
 await db.collection("shiftAktif").doc(emailLogin).delete();
 localStorage.removeItem("shiftMulai_"+emailLogin);
-let namaSelesai=nama,totalSelesai=x.total||0;
+let namaSelesai=nama;
 await auth.signOut();
 nama=namaSelesai;
-popupShiftSelesai(totalSelesai);
+popupShiftSelesai(x);
 }catch(e){
 alert("ERROR: "+e.message);
 }
@@ -493,7 +538,7 @@ if(d.exists&&d.data().items)menus=d.data().items;gambarMenu();gambar();
 db.collection("riwayatShift").orderBy("selesai","desc").limit(10).onSnapshot(s=>{
 let html="";
 s.forEach(d=>{let x=d.data();
-html+=`<p>🔄 <b>${esc(x.operator)}</b> • ${jam(x.mulai)} s/d ${jam(x.selesai)} • ${x.jumlah} transaksi • <b>${rp(x.total)}</b></p>`;});
+html+=`<p>🔄 <b>${esc(x.operator)}</b> • ${jam(x.mulai)} s/d ${jam(x.selesai)} • ${x.jumlah} transaksi • <b>${rp(x.total)}</b><br>💵 Cash ${rp(x.cash!==undefined?x.cash:x.total)} • 📱 QRIS ${rp(x.qris||0)}</p>`;});
 riwayatShift.innerHTML=html||"Belum ada ganti shift";
 });
 const awal=new Date();awal.setHours(0,0,0,0);
@@ -502,7 +547,7 @@ db.collection("transaksi").where("selesai",">=",awal.getTime())
 let tot=0,html="";orderCafeHariIni=0;
 s.forEach(d=>{let x=d.data();tot+=x.bayar;
 orderCafeHariIni+=(x.cafe||[]).reduce((a,b)=>a+(b.qty||0),0);
-html=`<p>TV ${x.tv} ${esc(x.ps)} • ${esc(x.pelanggan||"-")} • ${labelSesi(x)||x.menit+" menit"} • ${rp(x.bayar)}${x.cafeTotal?" (cafe "+rp(x.cafeTotal)+")":""} • ${esc(x.operator)}</p>`+html;});
+html=`<p>TV ${x.tv} ${esc(x.ps)} • ${esc(x.pelanggan||"-")} • ${labelSesi(x)||x.menit+" menit"} • ${rp(x.bayar)} ${x.metode==="QRIS"?"📱 QRIS":"💵 Cash"}${x.cafeTotal?" (cafe "+rp(x.cafeTotal)+")":""} • ${esc(x.operator)}</p>`+html;});
 total.textContent=rp(tot);riwayat.innerHTML=html||"Belum ada";updateStats();
 });
 }
@@ -660,10 +705,17 @@ return {tarif,menit,billing,cafe,bayar:billing+cafe};
 }
 async function selesaikan(i,otomatis){
 let s=sesi[i];if(!s||sedangStop.has(i))return;
-let h=hitungBayar(i,s);
-if(!otomatis&&!(await popupBayar(i,s,h)))return;
 sedangStop.add(i);
 try{
+let h=hitungBayar(i,s);
+let metode;
+if(otomatis){
+bunyi();
+metode=await popupWaktuHabis(i,s,h);
+}else{
+metode=await popupBayar(i,s,h);
+if(!metode){sedangStop.delete(i);return;}
+}
 await db.runTransaction(async tx=>{
 let refSesi=db.collection("sesi").doc(""+i);
 let doc=await tx.get(refSesi);
@@ -672,18 +724,19 @@ let x=doc.data(), hh=hitungBayar(i,x);
 let refTrx=db.collection("transaksi").doc(i+"_"+x.mulai);
 tx.set(refTrx,{tv:i,ps:x.ps||"",ruang:x.ruang||"",pelanggan:x.pelanggan||"",
 tarif:hh.tarif,menit:hh.menit,paketMenit:x.paketMenit||0,gratis:!!x.gratis,
-billing:hh.billing,cafeTotal:hh.cafe,cafe:x.cafe||[],bayar:hh.bayar,
+billing:hh.billing,cafeTotal:hh.cafe,cafe:x.cafe||[],bayar:hh.bayar,metode,
 operator:x.operator||nama,operatorEmail:x.operatorEmail||"",
 selesai:Date.now(),otomatis:!!otomatis});
 if(x.operatorEmail){
 let refShift=db.collection("shiftAktif").doc(x.operatorEmail);
 tx.set(refShift,{operator:x.operator||"",email:x.operatorEmail,
 mulai:x.shiftMulai||0,jumlah:naik(1),billing:naik(hh.billing),
-cafe:naik(hh.cafe),total:naik(hh.bayar)},{merge:true});
+cafe:naik(hh.cafe),total:naik(hh.bayar),
+cash:naik(metode==="QRIS"?0:hh.bayar),
+qris:naik(metode==="QRIS"?hh.bayar:0)},{merge:true});
 }
 tx.delete(refSesi);
 });
-if(otomatis){bunyi();popupWaktuHabis(i,s,h);}
 }catch(e){console.log(e);}
 sedangStop.delete(i);
 }
