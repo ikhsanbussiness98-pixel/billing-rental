@@ -82,6 +82,7 @@ background:linear-gradient(135deg,#7c3aed,#0891b2);box-shadow:0 0 30px rgba(34,2
 .popup-operator{font-size:20px;font-weight:900;margin:4px 0}
 .popup-waktu{color:#a5f3fc;font-size:13px;line-height:1.6}
 .popup-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:16px 0}
+.popup-grid.dua{grid-template-columns:repeat(2,1fr)}
 .popup-kartu{padding:12px 6px;border-radius:16px;background:rgba(3,0,20,.62);border:1px solid rgba(129,140,248,.4)}
 .popup-kartu small{display:block;color:#c4b5fd;font-weight:800;font-size:11px;letter-spacing:.5px}
 .popup-kartu b{display:block;margin-top:5px;font-size:16px}
@@ -93,6 +94,9 @@ border:1px solid rgba(253,224,71,.55);box-shadow:0 0 24px rgba(253,224,71,.22)}
 .popup-warn{padding:11px;border-radius:14px;background:rgba(245,158,11,.16);border:1px solid rgba(245,158,11,.65);color:#fde68a;font-size:13px;line-height:1.5}
 .popup-tombol{display:grid;grid-template-columns:1fr 1.5fr;gap:10px;margin-top:18px}
 .popup-tombol button{padding:14px 10px;border-radius:15px;font-size:15px;margin:0}
+.popup-tv{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0}
+.popup-tv button{padding:14px 6px;border-radius:16px;margin:0;line-height:1.5}
+.popup-tv small{display:block;font-weight:700;opacity:.85}
 @media(max-width:900px){
 .layout{display:block}.sidebar{height:auto;position:static;padding:12px}
 .logo{margin-bottom:8px}.nav{display:inline-block;width:auto;padding:8px 10px;font-size:13px}
@@ -293,6 +297,7 @@ jumlah++;billing+=x.billing||0;cafe+=x.cafeTotal||0;totalBayar+=x.bayar||0;
 });
 await ref.set({operator:nama,email:emailLogin,mulai:shiftMulai,jumlah,billing,cafe,total:totalBayar});
 }
+function tutupPopup(){popupShift.classList.remove("tampil");}
 function popupLaporanShift(x,selesai,tvMain){
 return new Promise(resolve=>{
 popupIsi.innerHTML=`
@@ -312,12 +317,8 @@ ${tvMain.length?`<div class="popup-warn">⚠️ Masih ada TV main: <b>${tvMain.m
 <button class="stop" id="popupLogout">Logout &amp; Simpan</button>
 </div>`;
 popupShift.classList.add("tampil");
-document.getElementById("popupBatal").onclick=()=>{
-popupShift.classList.remove("tampil");resolve(false);
-};
-document.getElementById("popupLogout").onclick=()=>{
-popupShift.classList.remove("tampil");resolve(true);
-};
+document.getElementById("popupBatal").onclick=()=>{tutupPopup();resolve(false);};
+document.getElementById("popupLogout").onclick=()=>{tutupPopup();resolve(true);};
 });
 }
 function popupShiftSelesai(totalBayar){
@@ -331,7 +332,98 @@ popupIsi.innerHTML=`
 <button id="popupTutup">Tutup</button>
 </div>`;
 popupShift.classList.add("tampil");
-document.getElementById("popupTutup").onclick=()=>popupShift.classList.remove("tampil");
+document.getElementById("popupTutup").onclick=tutupPopup;
+}
+function popupBayar(i,s,h){
+return new Promise(resolve=>{
+let cafe=(s.cafe||[]).map(c=>`<div class="baris"><span>☕ ${esc(c.nama)} x${c.qty}</span><b>${rp(c.harga*c.qty)}</b></div>`).join("");
+popupIsi.innerHTML=`
+<div class="popup-ikon">🧾</div>
+<h2>Stop / Bayar</h2>
+<div class="popup-operator">📺 TV ${i} • ${esc(s.ps||"")}</div>
+<div class="popup-waktu">${s.pelanggan?"👤 "+esc(s.pelanggan)+" • ":""}${esc(s.ruang||"")}<br>
+⏱️ ${labelSesi(s)||h.menit+" menit"}</div>
+<div class="popup-grid dua">
+<div class="popup-kartu"><small>🎮 BILLING</small><b>${rp(h.billing)}</b></div>
+<div class="popup-kartu"><small>☕ CAFE</small><b>${rp(h.cafe)}</b></div>
+</div>
+${cafe}
+<div class="popup-total"><small>💰 TOTAL BAYAR</small><b>${rp(h.bayar)}</b></div>
+<div class="popup-tombol">
+<button class="abu" id="popupBatal">Batal</button>
+<button class="hijau" id="popupBayarBtn">✅ Bayar &amp; Stop</button>
+</div>`;
+popupShift.classList.add("tampil");
+document.getElementById("popupBatal").onclick=()=>{tutupPopup();resolve(false);};
+document.getElementById("popupBayarBtn").onclick=()=>{tutupPopup();resolve(true);};
+});
+}
+function popupWaktuHabis(i,s,h){
+popupIsi.innerHTML=`
+<div class="popup-ikon">⏰</div>
+<h2>Waktu Habis!</h2>
+<div class="popup-operator">📺 TV ${i} • ${esc(s.ps||"")}</div>
+<div class="popup-waktu">${s.pelanggan?"👤 "+esc(s.pelanggan)+" • ":""}${labelSesi(s)||""}<br>
+Otomatis STOP</div>
+<div class="popup-grid dua">
+<div class="popup-kartu"><small>🎮 BILLING</small><b>${rp(h.billing)}</b></div>
+<div class="popup-kartu"><small>☕ CAFE</small><b>${rp(h.cafe)}</b></div>
+</div>
+<div class="popup-total"><small>💰 TOTAL BAYAR</small><b>${rp(h.bayar)}</b></div>
+<div class="popup-tombol" style="grid-template-columns:1fr">
+<button class="hijau" id="popupTutup">✅ OK, Sudah Bayar</button>
+</div>`;
+popupShift.classList.add("tampil");
+document.getElementById("popupTutup").onclick=tutupPopup;
+}
+async function pindahTV(i){
+let s=sesi[i];if(!s)return;
+let kosong=units.map((u,idx)=>idx+1).filter(n=>n!==i&&!sesi[n]&&!perawatan[n-1]);
+if(!kosong.length)return alert("Tidak ada TV kosong untuk pindah");
+let tujuan=await new Promise(resolve=>{
+popupIsi.innerHTML=`
+<div class="popup-ikon">🔀</div>
+<h2>Pindah TV</h2>
+<div class="popup-operator">📺 TV ${i} • ${esc(s.ps||"")}</div>
+<div class="popup-waktu">${s.pelanggan?"👤 "+esc(s.pelanggan)+" • ":""}${labelSesi(s)||"Bebas"}<br>
+Timer, paket &amp; cafe ikut pindah, tidak reset.<br><b>Pilih TV tujuan:</b></div>
+<div class="popup-tv">
+${kosong.map(n=>`<button data-tv="${n}">📺 TV ${n}<small>${esc(units[n-1].ps)} • ${esc(units[n-1].ruang||"")}<br>${rp(units[n-1].tarif)}/jam</small></button>`).join("")}
+</div>
+<div class="popup-tombol" style="grid-template-columns:1fr">
+<button class="abu" id="popupBatal">Batal</button>
+</div>`;
+popupShift.classList.add("tampil");
+popupIsi.querySelectorAll("[data-tv]").forEach(b=>{
+b.onclick=()=>{tutupPopup();resolve(+b.dataset.tv);};
+});
+document.getElementById("popupBatal").onclick=()=>{tutupPopup();resolve(0);};
+});
+if(!tujuan)return;
+try{
+let berhasil=false;
+await db.runTransaction(async tx=>{
+let refAsal=db.collection("sesi").doc(""+i);
+let refTujuan=db.collection("sesi").doc(""+tujuan);
+let docAsal=await tx.get(refAsal);
+let docTujuan=await tx.get(refTujuan);
+if(!docAsal.exists||docTujuan.exists)return;
+let data=docAsal.data();
+data.ps=units[tujuan-1].ps;
+data.ruang=units[tujuan-1].ruang||"Ruang Utama";
+tx.set(refTujuan,data);
+tx.delete(refAsal);
+berhasil=true;
+});
+if(berhasil){
+dipilih=tujuan;
+alert("🔀 Berhasil pindah dari TV "+i+" ke TV "+tujuan);
+}else{
+alert("TV tujuan sudah terisi, pilih TV lain");
+}
+}catch(e){
+alert("ERROR: "+e.message);
+}
 }
 function login(){
 auth.signInWithEmailAndPassword(email.value.trim(),pass.value)
@@ -494,7 +586,8 @@ ${on?`<select id="cafe${i}" onclick="event.stopPropagation()">${menus.map((m,mi)
 :`<input id="nama${i}" placeholder="Nama pelanggan" onclick="event.stopPropagation()" style="width:100%">
 <select id="durasi${i}" onclick="event.stopPropagation()">${opsiDurasi(tarif)}</select><br>`}
 ${rawat?"":`<br><button class="${on?"stop":""}" onclick="event.stopPropagation();toggle(${i})">${on?"STOP":"▶ MULAI"}</button>
-${on?`<button class="kuning" onclick="event.stopPropagation();togglePause(${i})">${s.pauseMulai?"▶ Lanjut":"⏸ Istirahat"}</button>`:""}`}
+${on?`<button class="kuning" onclick="event.stopPropagation();togglePause(${i})">${s.pauseMulai?"▶ Lanjut":"⏸ Istirahat"}</button>
+<button class="abu" onclick="event.stopPropagation();pindahTV(${i})">🔀 Pindah</button>`:""}`}
 </div>`;}).join("")||"<p>Tidak ada TV yang cocok</p>";
 gambarDetail();updateStats();
 }
@@ -517,6 +610,7 @@ ${(s.cafe||[]).map((c,ci)=>`<div class="item"><span>${esc(c.nama)} x${c.qty}</sp
 <select id="cafeDetail" style="width:100%">${menus.map((m,mi)=>`<option value="${mi}">${esc(m.nama)} - ${rp(m.harga)}</option>`).join("")}</select>
 <button class="hijau" style="width:100%" onclick="tambahCafe(${i},'cafeDetail')">+ Tambah Cafe</button>
 <button class="kuning" style="width:100%" onclick="togglePause(${i})">${s.pauseMulai?"▶ Lanjut Main":"⏸ Istirahat"}</button>
+<button class="abu" style="width:100%" onclick="pindahTV(${i})">🔀 Pindah TV</button>
 <button class="abu" style="width:100%" onclick="cetakStruk(${i})">🧾 Cetak Struk</button>
 <button class="stop" style="width:100%" onclick="toggle(${i})">STOP / BAYAR</button>`
 :rawat?(isAdmin?`<button class="kuning" style="width:100%" onclick="togglePerawatan(${i})">Selesai Perawatan</button>`:"<p>TV sedang perawatan</p>")
@@ -567,7 +661,7 @@ return {tarif,menit,billing,cafe,bayar:billing+cafe};
 async function selesaikan(i,otomatis){
 let s=sesi[i];if(!s||sedangStop.has(i))return;
 let h=hitungBayar(i,s);
-if(!otomatis&&!confirm(`TV ${i} ${s.ps||""}\n${s.pelanggan||""}\n${labelSesi(s)||h.menit+" menit"}\nBilling ${rp(h.billing)}\nCafe ${rp(h.cafe)}\nTOTAL BAYAR ${rp(h.bayar)}`))return;
+if(!otomatis&&!(await popupBayar(i,s,h)))return;
 sedangStop.add(i);
 try{
 await db.runTransaction(async tx=>{
@@ -589,7 +683,7 @@ cafe:naik(hh.cafe),total:naik(hh.bayar)},{merge:true});
 }
 tx.delete(refSesi);
 });
-if(otomatis){bunyi();alert(`⏰ TV ${i} WAKTU HABIS\nOtomatis STOP\nTOTAL BAYAR ${rp(h.bayar)}`);}
+if(otomatis){bunyi();popupWaktuHabis(i,s,h);}
 }catch(e){console.log(e);}
 sedangStop.delete(i);
 }
