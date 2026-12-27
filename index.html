@@ -15,6 +15,13 @@ h2{font-size:30px;margin:6px 0;letter-spacing:.5px;text-transform:uppercase;
 background:linear-gradient(90deg,#e879f9,#818cf8,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent;
 filter:drop-shadow(0 0 14px rgba(168,85,247,.55))}
 h3{color:#c4b5fd;letter-spacing:.4px}
+.running{overflow:hidden;white-space:nowrap;border-radius:14px;padding:11px 0;margin-bottom:14px;
+background:linear-gradient(90deg,rgba(124,58,237,.55),rgba(8,47,73,.85),rgba(124,58,237,.55));
+border:1px solid rgba(34,211,238,.55);box-shadow:0 0 22px rgba(34,211,238,.35)}
+.running-track{display:inline-block;white-space:nowrap;animation:jalan 22s linear infinite;
+font-weight:900;letter-spacing:1px;color:#a5f3fc;text-shadow:0 0 14px rgba(34,211,238,.9)}
+.running:hover .running-track{animation-play-state:paused}
+@keyframes jalan{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 input,button,select{padding:11px;border-radius:12px;border:1px solid rgba(167,139,250,.35);font-size:15px;margin:3px}
 input,select{background:rgba(10,6,32,.85);color:#fff;outline:none}
 input:focus,select:focus{border-color:#22d3ee;box-shadow:0 0 0 3px rgba(34,211,238,.25)}
@@ -62,6 +69,7 @@ body{padding:12px}h2{font-size:23px}
 button,input,select{font-size:13px;padding:9px}
 .item{font-size:12px}
 .box input{width:100%}
+.running-track{animation-duration:16s}
 }
 </style></head><body>
 <div id="login">
@@ -72,9 +80,15 @@ button,input,select{font-size:13px;padding:9px}
 <p id="err" style="color:#f87171"></p>
 </div>
 <div id="app" style="display:none">
+<div class="running"><div class="running-track" id="runningText"></div></div>
 <h2>🎮 Billing Rental PS + Cafe</h2>
 <p><span id="user"></span> <button class="abu" onclick="auth.signOut()">Keluar</button></p>
 <h3>Pendapatan hari ini: <span id="total">Rp0</span></h3>
+
+<div class="box"><h3>📢 Running Text</h3>
+<input id="runningInput" placeholder="Tulis promo di sini">
+<button class="hijau" onclick="simpanRunning()">Simpan Teks</button>
+</div>
 
 <div class="box"><h3>☕ Menu Cafe</h3>
 <input id="menuNama" placeholder="Nama menu, cth: Indomie Goreng">
@@ -101,6 +115,7 @@ const DEFAULT_UNIT=[
 const DEFAULT_MENU=[
 {nama:"Indomie Goreng",harga:10000},{nama:"Indomie Rebus",harga:10000},
 {nama:"Kopi",harga:5000},{nama:"Es Teh",harga:5000},{nama:"Air Mineral",harga:3000}];
+const DEFAULT_RUNNING="🎮 SELAMAT DATANG • PAKET 1 JAM MULAI Rp5.000 • 🎁 FREE 3 MENIT • ☕ INDOMIE + ES TEH READY • ";
 let sesi={}, nama="", units=DEFAULT_UNIT, menus=DEFAULT_MENU, editMenuIdx=-1, dengarSudah=false;
 let sedangStop=new Set();
 const rp=n=>"Rp"+Math.round(n).toLocaleString("id-ID");
@@ -108,6 +123,16 @@ const cafeTotal=s=>(s.cafe||[]).reduce((a,b)=>a+b.harga*b.qty,0);
 const fmt=d=>[d/3600,d/60%60,d%60].map(x=>String(Math.floor(Math.max(0,x))).padStart(2,"0")).join(":");
 const labelSesi=s=>s.gratis?"FREE 3 Menit":s.paketMenit?"Paket "+(s.paketMenit/60)+" jam":null;
 
+function tampilRunning(teks){
+let t=(teks||DEFAULT_RUNNING).trim()+" • ";
+runningText.textContent=t+t;
+if(document.activeElement!==runningInput)runningInput.value=teks||DEFAULT_RUNNING;
+}
+async function simpanRunning(){
+if(!runningInput.value.trim())return alert("Isi teksnya dulu");
+await db.collection("pengaturan").doc("running").set({teks:runningInput.value.trim()});
+alert("Running text tersimpan");
+}
 function login(){
 auth.signInWithEmailAndPassword(email.value.trim(),pass.value)
 .catch(e=>err.textContent="Email / password salah");
@@ -118,9 +143,13 @@ document.getElementById("app").style.display=u?"block":"none";
 if(!u)return;
 nama=u.email.split("@")[0].toUpperCase();
 user.textContent="Login: "+nama;
+tampilRunning(DEFAULT_RUNNING);
 if(!dengarSudah){dengarSudah=true;dengar();}
 });
 function dengar(){
+db.collection("pengaturan").doc("running").onSnapshot(d=>{
+if(d.exists&&d.data().teks)tampilRunning(d.data().teks);
+});
 db.collection("sesi").onSnapshot(s=>{
 sesi={};s.forEach(d=>sesi[d.id]=d.data());gambar();
 });
