@@ -64,7 +64,7 @@ background:radial-gradient(circle at 50% 120%,rgba(34,211,238,.85),transparent 5
 border:1px solid rgba(129,140,248,.25);padding:6px 10px;border-radius:12px;margin:5px 0;font-size:14px;text-align:left}
 #login{max-width:360px;margin:70px auto;display:grid;gap:10px;padding:26px;border-radius:22px;
 background:linear-gradient(165deg,rgba(76,29,149,.6),rgba(10,6,32,.95));border:1px solid rgba(167,139,250,.5)}
-#riwayat p{background:rgba(10,6,32,.7);border-left:3px solid #7c3aed;padding:9px 12px;border-radius:10px}
+#riwayat p,#riwayatShift p{background:rgba(10,6,32,.7);border-left:3px solid #7c3aed;padding:9px 12px;border-radius:10px}
 #struk{display:none}
 @media(max-width:900px){
 .layout{display:block}.sidebar{height:auto;position:static;padding:12px}
@@ -103,7 +103,8 @@ body{background:#fff;color:#000}#login,#app{display:none!important}
 <button class="nav" onclick="ke('statsBox')">📊 Laporan</button>
 <button class="nav" onclick="ke('aturBox')">⚙️ Pengaturan</button>
 <p id="user" style="color:#c4b5fd"></p>
-<button class="abu" onclick="auth.signOut()">Keluar</button>
+<p id="shiftInfo" style="color:#67e8f9;font-size:13px"></p>
+<button class="stop" onclick="logoutShift()">Keluar / Ganti Shift</button>
 </aside>
 
 <main class="main" id="atas">
@@ -134,7 +135,8 @@ body{background:#fff;color:#000}#login,#app{display:none!important}
 <button class="hijau" onclick="simpanMenu()">Simpan Menu</button>
 <div id="daftarMenu"></div></div>
 
-<div id="trxBox"><h3>🧾 Riwayat Terakhir</h3><div id="riwayat"></div></div>
+<div id="trxBox"><h3>🧾 Riwayat Terakhir</h3><div id="riwayat"></div>
+<h3>🔄 Riwayat Ganti Shift</h3><div id="riwayatShift"></div></div>
 </main>
 </div>
 </div>
@@ -160,10 +162,11 @@ const DEFAULT_MENU=[
 {nama:"Indomie Goreng",harga:10000},{nama:"Indomie Rebus",harga:10000},
 {nama:"Kopi",harga:5000},{nama:"Es Teh",harga:5000},{nama:"Air Mineral",harga:3000}];
 const DEFAULT_RUNNING="🎮 SELAMAT DATANG • PAKET 1 JAM MULAI Rp5.000 • 🎁 FREE 3 MENIT • ☕ INDOMIE + ES TEH READY • ";
-let sesi={}, nama="", units=DEFAULT_UNIT, menus=DEFAULT_MENU, perawatan=[], editMenuIdx=-1;
-let dengarSudah=false, dipilih=1, orderCafeHariIni=0;
+let sesi={}, nama="", emailLogin="", units=DEFAULT_UNIT, menus=DEFAULT_MENU, perawatan=[], editMenuIdx=-1;
+let dengarSudah=false, dipilih=1, orderCafeHariIni=0, shiftMulai=0;
 let sedangStop=new Set();
 const rp=n=>"Rp"+Math.round(n).toLocaleString("id-ID");
+const jam=t=>new Date(t).toLocaleString("id-ID",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"});
 const cafeTotal=s=>(s.cafe||[]).reduce((a,b)=>a+b.harga*b.qty,0);
 const fmt=d=>[d/3600,d/60%60,d%60].map(x=>String(Math.floor(Math.max(0,x))).padStart(2,"0")).join(":");
 const labelSesi=s=>s.gratis?"FREE 3 Menit":s.paketMenit?"Paket "+(s.paketMenit/60)+" jam":null;
@@ -188,11 +191,46 @@ auth.onAuthStateChanged(u=>{
 document.getElementById("login").style.display=u?"none":"block";
 document.getElementById("app").style.display=u?"block":"none";
 if(!u)return;
+emailLogin=u.email;
 nama=u.email.split("@")[0].toUpperCase();
 user.textContent="Login: "+nama;
+let kunci="shiftMulai_"+emailLogin;
+shiftMulai=+localStorage.getItem(kunci)||0;
+if(!shiftMulai){shiftMulai=Date.now();localStorage.setItem(kunci,shiftMulai);}
+shiftInfo.textContent="Shift mulai: "+jam(shiftMulai);
 tampilRunning(DEFAULT_RUNNING);
 if(!dengarSudah){dengarSudah=true;dengar();}
 });
+async function logoutShift(){
+let selesai=Date.now();
+let snap=await db.collection("transaksi").where("selesai",">=",shiftMulai).get();
+let jumlah=0,billing=0,cafe=0,totalBayar=0;
+snap.forEach(d=>{
+let x=d.data();
+if(x.operator!==nama)return;
+jumlah++;billing+=x.billing||0;cafe+=x.cafeTotal||0;totalBayar+=x.bayar||0;
+});
+let tvMain=Object.keys(sesi);
+let pesan=
+`🔄 LAPORAN GANTI SHIFT\n`+
+`Operator: ${nama}\n`+
+`Mulai: ${jam(shiftMulai)}\n`+
+`Logout: ${jam(selesai)}\n`+
+`--------------------------\n`+
+`Transaksi: ${jumlah}x\n`+
+`Pendapatan Billing: ${rp(billing)}\n`+
+`Pendapatan Cafe: ${rp(cafe)}\n`+
+`TOTAL PENDAPATAN: ${rp(totalBayar)}\n`+
+(tvMain.length?`\n⚠️ Masih ada TV main: ${tvMain.map(i=>"TV "+i).join(", ")}\nBelum masuk pendapatan di atas.\n`:"")+
+`\nKlik OK untuk logout dan simpan laporan shift.`;
+if(!confirm(pesan))return;
+await db.collection("riwayatShift").add({
+operator:nama,email:emailLogin,mulai:shiftMulai,selesai,
+jumlah,billing,cafe,total:totalBayar,tvMasihMain:tvMain});
+localStorage.removeItem("shiftMulai_"+emailLogin);
+await auth.signOut();
+alert(`Shift ${nama} selesai.\nTotal pendapatan: ${rp(totalBayar)}`);
+}
 function dengar(){
 db.collection("pengaturan").doc("running").onSnapshot(d=>{
 if(d.exists&&d.data().teks)tampilRunning(d.data().teks);
@@ -208,6 +246,12 @@ if(d.exists&&d.data().items)units=d.data().items;gambar();
 });
 db.collection("pengaturan").doc("menu").onSnapshot(d=>{
 if(d.exists&&d.data().items)menus=d.data().items;gambarMenu();gambar();
+});
+db.collection("riwayatShift").orderBy("selesai","desc").limit(10).onSnapshot(s=>{
+let html="";
+s.forEach(d=>{let x=d.data();
+html+=`<p>🔄 <b>${esc(x.operator)}</b> • ${jam(x.mulai)} s/d ${jam(x.selesai)} • ${x.jumlah} transaksi • <b>${rp(x.total)}</b></p>`;});
+riwayatShift.innerHTML=html||"Belum ada ganti shift";
 });
 const awal=new Date();awal.setHours(0,0,0,0);
 db.collection("transaksi").where("selesai",">=",awal.getTime())
@@ -342,8 +386,7 @@ await db.collection("sesi").doc(""+i).update({pauseMulai:Date.now()});
 }else{
 let jeda=Date.now()-s.pauseMulai;
 await db.collection("sesi").doc(""+i).update({
-pauseMulai:0,
-totalPause:(s.totalPause||0)+jeda,
+pauseMulai:0,totalPause:(s.totalPause||0)+jeda,
 selesaiPada:s.selesaiPada?s.selesaiPada+jeda:0});
 }
 }
