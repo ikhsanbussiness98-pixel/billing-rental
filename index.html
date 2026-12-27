@@ -162,6 +162,7 @@ messagingSenderId:"497621564397",
 appId:"1:497621564397:web:d686b43d506ab0242e05e4"
 });
 const auth=firebase.auth(), db=firebase.firestore();
+const naik=n=>firebase.firestore.FieldValue.increment(n);
 const DEFAULT_UNIT=[
 {ps:"PS3",tarif:5000,ruang:"Ruang Utama"},{ps:"PS3",tarif:5000,ruang:"Ruang Utama"},
 {ps:"PS3",tarif:5000,ruang:"Ruang Utama"},{ps:"PS3",tarif:5000,ruang:"Ruang Utama"},
@@ -247,6 +248,19 @@ hasilPeriode.innerHTML=
 hasilPeriode.innerHTML="ERROR: "+e.message;
 }
 }
+async function siapkanCounterShift(){
+let ref=db.collection("shiftAktif").doc(emailLogin);
+let doc=await ref.get();
+if(doc.exists&&doc.data().mulai===shiftMulai)return;
+let snap=await db.collection("transaksi").where("selesai",">=",shiftMulai).get();
+let jumlah=0,billing=0,cafe=0,totalBayar=0;
+snap.forEach(d=>{
+let x=d.data();
+if(x.operator!==nama)return;
+jumlah++;billing+=x.billing||0;cafe+=x.cafeTotal||0;totalBayar+=x.bayar||0;
+});
+await ref.set({operator:nama,email:emailLogin,mulai:shiftMulai,jumlah,billing,cafe,total:totalBayar});
+}
 function login(){
 auth.signInWithEmailAndPassword(email.value.trim(),pass.value)
 .catch(e=>err.textContent="Email / password salah");
@@ -271,19 +285,15 @@ if(!tanggalDari.value)tanggalDari.value=formatTanggalInput(new Date(s.getFullYea
 if(!tanggalSampai.value)tanggalSampai.value=formatTanggalInput(s);
 tampilRunning(DEFAULT_RUNNING);
 if(!dengarSudah){dengarSudah=true;dengar();}
+siapkanCounterShift().catch(e=>console.log(e));
 gambar();
 });
 async function logoutShift(){
 try{
-alert("Menghitung pendapatan shift "+nama+"...");
 let selesai=Date.now();
-let snap=await db.collection("transaksi").where("selesai",">=",shiftMulai).get();
-let jumlah=0,billing=0,cafe=0,totalBayar=0;
-snap.forEach(d=>{
-let x=d.data();
-if(x.operator!==nama)return;
-jumlah++;billing+=x.billing||0;cafe+=x.cafeTotal||0;totalBayar+=x.bayar||0;
-});
+await siapkanCounterShift();
+let doc=await db.collection("shiftAktif").doc(emailLogin).get();
+let x=doc.exists?doc.data():{jumlah:0,billing:0,cafe:0,total:0};
 let tvMain=Object.keys(sesi);
 let pesan=
 "🔄 LAPORAN GANTI SHIFT\n"+
@@ -291,19 +301,20 @@ let pesan=
 "Mulai: "+jam(shiftMulai)+"\n"+
 "Logout: "+jam(selesai)+"\n"+
 "--------------------------\n"+
-"Transaksi: "+jumlah+"x\n"+
-"Pendapatan Billing: "+rp(billing)+"\n"+
-"Pendapatan Cafe: "+rp(cafe)+"\n"+
-"TOTAL PENDAPATAN: "+rp(totalBayar)+"\n"+
+"Transaksi: "+(x.jumlah||0)+"x\n"+
+"Pendapatan Billing: "+rp(x.billing||0)+"\n"+
+"Pendapatan Cafe: "+rp(x.cafe||0)+"\n"+
+"TOTAL PENDAPATAN: "+rp(x.total||0)+"\n"+
 (tvMain.length?"\n⚠️ Masih ada TV main: "+tvMain.map(i=>"TV "+i).join(", ")+"\nBelum masuk pendapatan di atas.\n":"")+
 "\nKlik OK untuk logout dan simpan laporan shift.";
 if(!confirm(pesan))return;
 await db.collection("riwayatShift").add({
 operator:nama,email:emailLogin,mulai:shiftMulai,selesai,
-jumlah,billing,cafe,total:totalBayar,tvMasihMain:tvMain});
+jumlah:x.jumlah||0,billing:x.billing||0,cafe:x.cafe||0,total:x.total||0,tvMasihMain:tvMain});
+await db.collection("shiftAktif").doc(emailLogin).delete();
 localStorage.removeItem("shiftMulai_"+emailLogin);
 await auth.signOut();
-alert("Shift "+nama+" selesai.\nTotal pendapatan: "+rp(totalBayar));
+alert("Shift "+nama+" selesai.\nTotal pendapatan: "+rp(x.total||0));
 }catch(e){
 alert("ERROR: "+e.message);
 }
@@ -505,7 +516,14 @@ let refTrx=db.collection("transaksi").doc(i+"_"+x.mulai);
 tx.set(refTrx,{tv:i,ps:x.ps||"",ruang:x.ruang||"",pelanggan:x.pelanggan||"",
 tarif:hh.tarif,menit:hh.menit,paketMenit:x.paketMenit||0,gratis:!!x.gratis,
 billing:hh.billing,cafeTotal:hh.cafe,cafe:x.cafe||[],bayar:hh.bayar,
-operator:otomatis?(x.operator||nama):nama,selesai:Date.now(),otomatis:!!otomatis});
+operator:x.operator||nama,operatorEmail:x.operatorEmail||"",
+selesai:Date.now(),otomatis:!!otomatis});
+if(x.operatorEmail){
+let refShift=db.collection("shiftAktif").doc(x.operatorEmail);
+tx.set(refShift,{operator:x.operator||"",email:x.operatorEmail,
+mulai:x.shiftMulai||0,jumlah:naik(1),billing:naik(hh.billing),
+cafe:naik(hh.cafe),total:naik(hh.bayar)},{merge:true});
+}
 tx.delete(refSesi);
 });
 if(otomatis){bunyi();alert(`⏰ TV ${i} WAKTU HABIS\nOtomatis STOP\nTOTAL BAYAR ${rp(h.bayar)}`);}
@@ -547,7 +565,8 @@ if(perawatan[i-1])return alert("TV sedang perawatan");
 let gratis=pilihan<0, paketMenit=Math.abs(pilihan);
 let mulai=Date.now();
 await db.collection("sesi").doc(""+i).set({
-mulai,operator:nama,ps:units[i-1].ps,tarif:units[i-1].tarif,
+mulai,operator:nama,operatorEmail:emailLogin,shiftMulai,
+ps:units[i-1].ps,tarif:units[i-1].tarif,
 ruang:units[i-1].ruang||"Ruang Utama",pelanggan:pelanggan||"",cafe:[],
 paketMenit,gratis,pauseMulai:0,totalPause:0,
 selesaiPada:paketMenit?mulai+paketMenit*60000:0});
