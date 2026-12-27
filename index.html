@@ -98,10 +98,10 @@ body{background:#fff;color:#000}#login,#app{display:none!important}
 <div class="logo">🎮 RENTAL<br><span>PLAYSTATION</span></div>
 <button class="nav aktif" onclick="ke('atas')">▦ Dashboard</button>
 <button class="nav" onclick="ke('sesiBox')">🎮 Sesi Bermain</button>
-<button class="nav" onclick="ke('cafeBox')">☕ Menu Cafe</button>
+<button class="nav" id="navCafe" onclick="ke('cafeBox')">☕ Menu Cafe</button>
 <button class="nav" onclick="ke('trxBox')">🧾 Transaksi</button>
-<button class="nav" onclick="ke('periodeBox')">📊 Laporan</button>
-<button class="nav" onclick="ke('aturBox')">⚙️ Pengaturan</button>
+<button class="nav" id="navLaporan" onclick="ke('periodeBox')">📊 Laporan</button>
+<button class="nav" id="navAtur" onclick="ke('aturBox')">⚙️ Pengaturan</button>
 <p id="user" style="color:#c4b5fd"></p>
 <p id="shiftInfo" style="color:#67e8f9;font-size:13px"></p>
 <button class="stop" onclick="logoutShift()">Keluar / Ganti Shift</button>
@@ -152,6 +152,7 @@ body{background:#fff;color:#000}#login,#app{display:none!important}
 <div id="struk"></div>
 
 <script>
+const EMAIL_ADMIN="admin@rentalps.com";
 firebase.initializeApp({
 apiKey:"AIzaSyD_rMgg5T2OeBIHzpvZjOUZbNEoa_XTZqY",
 authDomain:"billing-rental-ps-889b5.firebaseapp.com",
@@ -171,7 +172,7 @@ const DEFAULT_MENU=[
 {nama:"Indomie Goreng",harga:10000},{nama:"Indomie Rebus",harga:10000},
 {nama:"Kopi",harga:5000},{nama:"Es Teh",harga:5000},{nama:"Air Mineral",harga:3000}];
 const DEFAULT_RUNNING="🎮 SELAMAT DATANG • PAKET 1 JAM MULAI Rp5.000 • 🎁 FREE 3 MENIT • ☕ INDOMIE + ES TEH READY • ";
-let sesi={}, nama="", emailLogin="", units=DEFAULT_UNIT, menus=DEFAULT_MENU, perawatan=[], editMenuIdx=-1;
+let sesi={}, nama="", emailLogin="", isAdmin=false, units=DEFAULT_UNIT, menus=DEFAULT_MENU, perawatan=[], editMenuIdx=-1;
 let dengarSudah=false, dipilih=1, orderCafeHariIni=0, shiftMulai=0;
 let sedangStop=new Set();
 const rp=n=>"Rp"+Math.round(n).toLocaleString("id-ID");
@@ -180,7 +181,11 @@ const cafeTotal=s=>(s.cafe||[]).reduce((a,b)=>a+b.harga*b.qty,0);
 const fmt=d=>[d/3600,d/60%60,d%60].map(x=>String(Math.floor(Math.max(0,x))).padStart(2,"0")).join(":");
 const labelSesi=s=>s.gratis?"FREE 3 Menit":s.paketMenit?"Paket "+(s.paketMenit/60)+" jam":null;
 const esc=t=>String(t||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-
+function hanyaAdmin(){
+if(isAdmin)return true;
+alert("🔒 Hanya admin yang bisa mengubah ini");
+return false;
+}
 function ke(id){document.getElementById(id)?.scrollIntoView({behavior:"smooth"})}
 function tampilRunning(teks){
 let t=(teks||DEFAULT_RUNNING).trim()+" • ";
@@ -188,6 +193,7 @@ runningText.textContent=t+t;
 if(document.activeElement!==runningInput)runningInput.value=teks||DEFAULT_RUNNING;
 }
 async function simpanRunning(){
+if(!hanyaAdmin())return;
 if(!runningInput.value.trim())return alert("Isi teksnya dulu");
 await db.collection("pengaturan").doc("running").set({teks:runningInput.value.trim()});
 alert("Running text tersimpan");
@@ -208,6 +214,7 @@ tanggalSampai.value=formatTanggalInput(new Date(s.getFullYear(),s.getMonth(),0))
 hitungPeriode();
 }
 async function hitungPeriode(){
+if(!hanyaAdmin())return;
 if(!tanggalDari.value||!tanggalSampai.value)return alert("Pilih tanggal dari dan sampai dulu");
 let mulai=new Date(tanggalDari.value+"T00:00:00").getTime();
 let selesai=new Date(tanggalSampai.value+"T23:59:59").getTime();
@@ -249,8 +256,12 @@ document.getElementById("login").style.display=u?"none":"block";
 document.getElementById("app").style.display=u?"block":"none";
 if(!u)return;
 emailLogin=u.email;
+isAdmin=emailLogin.toLowerCase()===EMAIL_ADMIN;
 nama=u.email.split("@")[0].toUpperCase();
-user.textContent="Login: "+nama;
+user.textContent="Login: "+nama+" ("+(isAdmin?"ADMIN":"OPERATOR")+")";
+["periodeBox","aturBox","cafeBox","navCafe","navLaporan","navAtur"].forEach(id=>{
+document.getElementById(id).style.display=isAdmin?"":"none";
+});
 let kunci="shiftMulai_"+emailLogin;
 shiftMulai=+localStorage.getItem(kunci)||0;
 if(!shiftMulai){shiftMulai=Date.now();localStorage.setItem(kunci,shiftMulai);}
@@ -260,6 +271,7 @@ if(!tanggalDari.value)tanggalDari.value=formatTanggalInput(new Date(s.getFullYea
 if(!tanggalSampai.value)tanggalSampai.value=formatTanggalInput(s);
 tampilRunning(DEFAULT_RUNNING);
 if(!dengarSudah){dengarSudah=true;dengar();}
+gambar();
 });
 async function logoutShift(){
 try{
@@ -335,24 +347,30 @@ statCafe.textContent=orderCafeHariIni;
 }
 function gambarMenu(){
 daftarMenu.innerHTML=menus.map((m,i)=>
-`<div class="item"><span>${esc(m.nama)} - ${rp(m.harga)}</span><span>
-<button class="edit" onclick="editMenu(${i})">Edit</button>
-<button class="abu" onclick="hapusMenu(${i})">Hapus</button></span></div>`).join("")||"Belum ada menu";
+`<div class="item"><span>${esc(m.nama)} - ${rp(m.harga)}</span>
+${isAdmin?`<span><button class="edit" onclick="editMenu(${i})">Edit</button>
+<button class="abu" onclick="hapusMenu(${i})">Hapus</button></span>`:""}</div>`).join("")||"Belum ada menu";
 }
 async function simpanMenu(){
+if(!hanyaAdmin())return;
 if(!menuNama.value||!menuHarga.value)return alert("Isi nama dan harga menu");
 let d={nama:menuNama.value.trim(),harga:+menuHarga.value};
 if(editMenuIdx>=0)menus[editMenuIdx]=d;else menus.push(d);
 editMenuIdx=-1;menuNama.value="";menuHarga.value="";
 await db.collection("pengaturan").doc("menu").set({items:menus});
 }
-function editMenu(i){editMenuIdx=i;menuNama.value=menus[i].nama;menuHarga.value=menus[i].harga;ke("cafeBox");}
+function editMenu(i){
+if(!hanyaAdmin())return;
+editMenuIdx=i;menuNama.value=menus[i].nama;menuHarga.value=menus[i].harga;ke("cafeBox");
+}
 async function hapusMenu(i){
+if(!hanyaAdmin())return;
 if(!confirm("Hapus menu "+menus[i].nama+"?"))return;
 menus.splice(i,1);
 await db.collection("pengaturan").doc("menu").set({items:menus});
 }
 async function editUnit(i){
+if(!hanyaAdmin())return;
 let u=units[i-1];
 let ps=prompt("Pilihan PS untuk TV "+i+" (PS3/PS4/PS5):",u.ps);if(!ps)return;
 let tarif=prompt("Tarif per jam TV "+i+":",u.tarif);if(!tarif)return;
@@ -361,6 +379,7 @@ units[i-1]={ps:ps.toUpperCase(),tarif:+tarif,ruang:ruang||"Ruang Utama"};
 await db.collection("pengaturan").doc("unit").set({items:units});
 }
 async function togglePerawatan(i){
+if(!hanyaAdmin())return;
 if(sesi[i])return alert("TV sedang main, stop dulu baru perawatan");
 perawatan[i-1]=!perawatan[i-1];
 await db.collection("pengaturan").doc("perawatan").set({items:perawatan});
@@ -388,7 +407,7 @@ return `<div class="card ${on?"on":""} ${rawat?"rawat":""} ${dipilih==i?"pilih":
 <div class="foto">🎮</div>
 <span class="status">${rawat?"🛠 PERAWATAN":on?(s.pauseMulai?"⏸ ISTIRAHAT":"● "+(labelSesi(s)||"BERLANGSUNG").toUpperCase()):"○ SIAP"}</span>
 <div style="margin-top:8px"><b style="font-size:18px">TV ${i} • ${esc(ps)}</b>
-<button class="edit" onclick="event.stopPropagation();editUnit(${i})">✏️</button><br>
+${isAdmin?`<button class="edit" onclick="event.stopPropagation();editUnit(${i})">✏️</button>`:""}<br>
 <small>${esc(ruang)} • ${rp(tarif)}/jam</small>
 ${pelanggan?`<br>👤 <b>${esc(pelanggan)}</b>`:""}</div>
 <div class="timer" id="t${i}">00:00:00</div>
@@ -397,7 +416,7 @@ ${on?(s.cafe||[]).map((c,ci)=>`<div class="item"><span>${esc(c.nama)} x${c.qty}<
 <span>${rp(c.harga*c.qty)} <button class="abu" onclick="event.stopPropagation();kurangCafe(${i},${ci})">-</button></span></div>`).join(""):""}
 ${on?`<select id="cafe${i}" onclick="event.stopPropagation()">${menus.map((m,mi)=>`<option value="${mi}">${esc(m.nama)} - ${rp(m.harga)}</option>`).join("")}</select>
 <button class="hijau" onclick="event.stopPropagation();tambahCafe(${i},'cafe${i}')">+ Cafe</button><br>`
-:rawat?`<br><button class="kuning" onclick="event.stopPropagation();togglePerawatan(${i})">Selesai Perawatan</button>`
+:rawat?(isAdmin?`<br><button class="kuning" onclick="event.stopPropagation();togglePerawatan(${i})">Selesai Perawatan</button>`:"")
 :`<input id="nama${i}" placeholder="Nama pelanggan" onclick="event.stopPropagation()" style="width:100%">
 <select id="durasi${i}" onclick="event.stopPropagation()">${opsiDurasi(tarif)}</select><br>`}
 ${rawat?"":`<br><button class="${on?"stop":""}" onclick="event.stopPropagation();toggle(${i})">${on?"STOP":"▶ MULAI"}</button>
@@ -426,11 +445,11 @@ ${(s.cafe||[]).map((c,ci)=>`<div class="item"><span>${esc(c.nama)} x${c.qty}</sp
 <button class="kuning" style="width:100%" onclick="togglePause(${i})">${s.pauseMulai?"▶ Lanjut Main":"⏸ Istirahat"}</button>
 <button class="abu" style="width:100%" onclick="cetakStruk(${i})">🧾 Cetak Struk</button>
 <button class="stop" style="width:100%" onclick="toggle(${i})">STOP / BAYAR</button>`
-:rawat?`<button class="kuning" style="width:100%" onclick="togglePerawatan(${i})">Selesai Perawatan</button>`
+:rawat?(isAdmin?`<button class="kuning" style="width:100%" onclick="togglePerawatan(${i})">Selesai Perawatan</button>`:"<p>TV sedang perawatan</p>")
 :`<input id="namaDetail" placeholder="Nama pelanggan" style="width:100%">
 <select id="durasiDetail" style="width:100%">${opsiDurasi(tarif)}</select>
 <button style="width:100%" onclick="mulaiDariDetail(${i})">▶ MULAI MAIN</button>
-<button class="kuning" style="width:100%" onclick="togglePerawatan(${i})">🛠 Set Perawatan</button>`}`;
+${isAdmin?`<button class="kuning" style="width:100%" onclick="togglePerawatan(${i})">🛠 Set Perawatan</button>`:""}`}`;
 }
 async function tambahCafe(i,idSelect){
 let m=menus[document.getElementById(idSelect).value];if(!m)return;
