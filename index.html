@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>RENTAL PLAYSTATION</title>
+<title>PRISM GAMING STATION</title>
 <link rel="icon" href="9b0aae74-e4c5-8db0-20e3-a71549de62d5.jpeg">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -128,8 +128,8 @@ body{background:#fff;color:#000}#login,#app,.popup-bg{display:none!important}
 }
 </style></head><body>
 <div id="login">
-<img class="logo-login" src="9b0aae74-e4c5-8db0-20e3-a71549de62d5.jpeg" alt="RENTAL PLAYSTATION">
-<h2>🎮 RENTAL PLAYSTATION</h2>
+<img class="logo-login" src="9b0aae74-e4c5-8db0-20e3-a71549de62d5.jpeg" alt="PRISM GAMING STATION">
+<h2>🎮 PRISM GAMING STATION</h2>
 <input id="email" placeholder="Email">
 <input id="pass" type="password" placeholder="Password">
 <button onclick="login()">LOGIN</button>
@@ -139,7 +139,7 @@ body{background:#fff;color:#000}#login,#app,.popup-bg{display:none!important}
 <div id="app" style="display:none">
 <div class="layout">
 <aside class="sidebar">
-<div class="logo"><img class="logo-img" src="9b0aae74-e4c5-8db0-20e3-a71549de62d5.jpeg" alt="Logo">🎮 RENTAL<br><span>PLAYSTATION</span></div>
+<div class="logo"><img class="logo-img" src="9b0aae74-e4c5-8db0-20e3-a71549de62d5.jpeg" alt="Logo">🎮 PRISM<br><span>GAMING STATION</span></div>
 <button class="nav aktif" onclick="ke('atas')">▦ Dashboard</button>
 <button class="nav" onclick="ke('sesiBox')">🎮 Sesi Bermain</button>
 <button class="nav" id="navCafe" onclick="ke('cafeBox')">☕ Menu Cafe</button>
@@ -153,7 +153,7 @@ body{background:#fff;color:#000}#login,#app,.popup-bg{display:none!important}
 
 <main class="main" id="atas">
 <div class="running"><div class="running-track" id="runningText"></div></div>
-<h2>🎮 RENTAL PLAYSTATION</h2>
+<h2>🎮 PRISM GAMING STATION</h2>
 <input id="cari" placeholder="🔍 Cari TV, PS, ruangan, nama pelanggan" style="width:min(100%,460px)" oninput="gambar()">
 
 <div class="stats" id="statsBox">
@@ -220,7 +220,7 @@ const DEFAULT_UNIT=[
 const DEFAULT_MENU=[
 {nama:"Indomie Goreng",harga:10000},{nama:"Indomie Rebus",harga:10000},
 {nama:"Kopi",harga:5000},{nama:"Es Teh",harga:5000},{nama:"Air Mineral",harga:3000}];
-const DEFAULT_RUNNING="🎮 SELAMAT DATANG • PAKET 1 JAM MULAI Rp5.000 • 🎁 FREE 3 MENIT • ☕ INDOMIE + ES TEH READY • ";
+const DEFAULT_RUNNING="🎮 SELAMAT DATANG DI PRISM GAMING STATION • PAKET 1 JAM MULAI Rp5.000 • 🎁 FREE 3 MENIT • ☕ INDOMIE + ES TEH READY • ";
 let sesi={}, nama="", emailLogin="", isAdmin=false, units=DEFAULT_UNIT, menus=DEFAULT_MENU, perawatan=[], editMenuIdx=-1;
 let dengarSudah=false, dipilih=1, orderCafeHariIni=0, shiftMulai=0;
 let sedangStop=new Set();
@@ -761,7 +761,7 @@ let s=sesi[i];if(!s)return alert("TV belum main");
 let h=hitungBayar(i,s);
 let cafe=(s.cafe||[]).map(c=>`${c.nama} x${c.qty}  ${rp(c.harga*c.qty)}`).join("\n")||"-";
 struk.textContent=
-`RENTAL PLAYSTATION
+`PRISM GAMING STATION
 
 TV ${i} ${s.ps||""} (${s.ruang||""})
 Pelanggan: ${s.pelanggan||"-"}
