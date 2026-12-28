@@ -8,222 +8,137 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <style>
 *{box-sizing:border-box}
-body{font-family:'Segoe UI',Arial,sans-serif;color:#fff;margin:0;min-height:100vh;
-background:radial-gradient(900px 500px at 15% -10%,rgba(168,85,247,.45),transparent 60%),
-radial-gradient(900px 500px at 95% 0%,rgba(34,211,238,.35),transparent 60%),
-linear-gradient(160deg,#070312,#0b0620 45%,#03101f);background-attachment:fixed}
-h2{font-size:28px;margin:6px 0;text-transform:uppercase;background:linear-gradient(90deg,#e879f9,#818cf8,#22d3ee);
--webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 14px rgba(168,85,247,.55))}
+body{font-family:'Segoe UI',Arial,sans-serif;color:#fff;margin:0;min-height:100vh;background:radial-gradient(900px 500px at 15% -10%,rgba(168,85,247,.45),transparent 60%),radial-gradient(900px 500px at 95% 0%,rgba(34,211,238,.35),transparent 60%),linear-gradient(160deg,#070312,#0b0620 45%,#03101f);background-attachment:fixed}
+h2{font-size:28px;margin:6px 0;text-transform:uppercase;background:linear-gradient(90deg,#e879f9,#818cf8,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent}
 h3{color:#c4b5fd}
 input,button,select{padding:10px;border-radius:12px;border:1px solid rgba(167,139,250,.35);font-size:14px;margin:3px}
 input,select{background:rgba(10,6,32,.85);color:#fff;outline:none;max-width:100%;color-scheme:dark}
-button{background:linear-gradient(90deg,#7c3aed,#2563eb);color:#fff;font-weight:800;cursor:pointer;box-shadow:0 0 14px rgba(124,58,237,.5)}
+button{background:linear-gradient(90deg,#7c3aed,#2563eb);color:#fff;font-weight:800;cursor:pointer}
 button:active{transform:scale(.96)}
 .stop{background:linear-gradient(90deg,#e11d48,#dc2626)}
-.edit{background:rgba(217,119,6,.9);box-shadow:none;padding:6px 9px;font-size:12px}
-.abu{background:rgba(51,65,85,.9);box-shadow:none}
-.hijau{background:linear-gradient(90deg,#059669,#16a34a)}
+.edit{background:rgba(217,119,6,.9);padding:6px 9px;font-size:12px}
+.abu{background:rgba(51,65,85,.9)}.hijau{background:linear-gradient(90deg,#059669,#16a34a)}
 .kuning{background:linear-gradient(90deg,#d97706,#f59e0b)}
 .layout{display:grid;grid-template-columns:215px 1fr;min-height:100vh}
 .sidebar{padding:20px 14px;background:rgba(5,2,20,.82);border-right:1px solid rgba(167,139,250,.35);position:sticky;top:0;height:100vh}
-.logo{font-size:21px;font-weight:900;line-height:1.15;margin-bottom:24px}
-.logo span{color:#22d3ee;text-shadow:0 0 16px #22d3ee}
-.logo-img{width:72px;height:72px;object-fit:cover;border-radius:18px;display:block;margin-bottom:10px;box-shadow:0 0 24px rgba(34,211,238,.6);border:1px solid rgba(34,211,238,.65)}
-.nav{display:block;width:100%;text-align:left;margin:7px 0;background:transparent;box-shadow:none;border:0}
+.logo{font-size:21px;font-weight:900;line-height:1.15;margin-bottom:24px}.logo span{color:#22d3ee}
+.logo-img{width:72px;height:72px;object-fit:cover;border-radius:18px;display:block;margin-bottom:10px;border:1px solid rgba(34,211,238,.65)}
+.nav{display:block;width:100%;text-align:left;margin:7px 0;background:transparent;border:0}
 .nav:hover,.nav.aktif{background:linear-gradient(90deg,rgba(124,58,247,.75),rgba(37,99,235,.55))}
 .main{padding:18px;min-width:0}
-.running{overflow:hidden;white-space:nowrap;border-radius:14px;padding:11px 0;margin-bottom:14px;
-background:linear-gradient(90deg,rgba(124,58,237,.55),rgba(8,47,73,.85),rgba(124,58,237,.55));
-border:1px solid rgba(34,211,238,.55);box-shadow:0 0 22px rgba(34,211,238,.35)}
-.running-track{display:inline-block;white-space:nowrap;animation:jalan 22s linear infinite;font-weight:900;letter-spacing:1px;color:#a5f3fc;text-shadow:0 0 14px rgba(34,211,238,.9)}
+.running{overflow:hidden;white-space:nowrap;border-radius:14px;padding:11px 0;margin-bottom:14px;background:linear-gradient(90deg,rgba(124,58,237,.55),rgba(8,47,73,.85),rgba(124,58,237,.55));border:1px solid rgba(34,211,238,.55)}
+.running-track{display:inline-block;white-space:nowrap;animation:jalan 22s linear infinite;font-weight:900;color:#a5f3fc}
 @keyframes jalan{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0}
-.stat,.box,.detail{padding:16px;border-radius:18px;background:linear-gradient(165deg,rgba(76,29,149,.5),rgba(10,6,32,.94));
-border:1px solid rgba(167,139,250,.4);box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.stat,.box,.detail{padding:16px;border-radius:18px;background:linear-gradient(165deg,rgba(76,29,149,.5),rgba(10,6,32,.94));border:1px solid rgba(167,139,250,.4)}
 .stat small{color:#c4b5fd;font-weight:700}.stat b{display:block;font-size:27px;margin-top:5px}
 .konten{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px;align-items:start}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:13px}
-.card{position:relative;padding:0 14px 15px;border-radius:19px;text-align:center;overflow:hidden;cursor:pointer;
-background:linear-gradient(165deg,rgba(76,29,149,.55),rgba(15,10,45,.94) 55%,rgba(8,47,73,.75));
-border:1px solid rgba(167,139,250,.45);box-shadow:0 10px 30px rgba(0,0,0,.5)}
-.card.pilih{border-color:#e879f9;box-shadow:0 0 0 1px #e879f9,0 0 26px rgba(232,121,249,.55)}
-.card.on{border-color:#22d3ee;box-shadow:0 0 0 1px #22d3ee,0 0 26px rgba(34,211,238,.5)}
-.card.warn{border-color:#facc15;box-shadow:0 0 0 1px #facc15,0 0 30px rgba(250,204,21,.7)}
+.card{padding:0 14px 15px;border-radius:19px;text-align:center;overflow:hidden;cursor:pointer;background:linear-gradient(165deg,rgba(76,29,149,.55),rgba(15,10,45,.94) 55%,rgba(8,47,73,.75));border:1px solid rgba(167,139,250,.45)}
+.card.pilih{border-color:#e879f9;box-shadow:0 0 26px rgba(232,121,249,.55)}
+.card.on{border-color:#22d3ee;box-shadow:0 0 26px rgba(34,211,238,.5)}
+.card.warn{border-color:#facc15;box-shadow:0 0 30px rgba(250,204,21,.7)}
 .card.rawat{opacity:.62;filter:grayscale(.5)}
-.foto{height:92px;margin:0 -14px 10px;display:flex;align-items:center;justify-content:center;font-size:52px;
-background:radial-gradient(circle at 50% 120%,rgba(34,211,238,.85),transparent 55%),linear-gradient(135deg,#4c1d95,#111827 55%,#0e7490)}
-.status{display:inline-block;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:1px;background:rgba(100,116,139,.35);color:#cbd5e1}
+.foto{height:92px;margin:0 -14px 10px;display:flex;align-items:center;justify-content:center;font-size:52px;background:radial-gradient(circle at 50% 120%,rgba(34,211,238,.85),transparent 55%),linear-gradient(135deg,#4c1d95,#111827 55%,#0e7490)}
+.status{display:inline-block;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:800;background:rgba(100,116,139,.35);color:#cbd5e1}
 .on .status{background:rgba(34,211,238,.2);color:#67e8f9}
-.rawat .status{background:rgba(245,158,11,.25);color:#fcd34d}
-.timer{font-size:34px;font-weight:900;margin:8px 0;letter-spacing:2px;font-variant-numeric:tabular-nums;text-shadow:0 0 18px rgba(129,140,248,.9)}
-.warn .timer{color:#fde047}
-.detail{position:sticky;top:14px}
-.detail .timer{font-size:42px;text-align:center}
+.timer{font-size:34px;font-weight:900;margin:8px 0;font-variant-numeric:tabular-nums}
+.warn .timer{color:#fde047}.detail{position:sticky;top:14px}.detail .timer{font-size:42px;text-align:center}
 .baris{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-bottom:1px solid rgba(129,140,248,.18)}
-.total{color:#fde047;font-weight:900;font-size:19px;text-shadow:0 0 14px rgba(253,224,71,.55)}
+.total{color:#fde047;font-weight:900;font-size:19px}
 .box{margin:14px 0}.box input{width:min(100%,320px)}
-.item{display:flex;justify-content:space-between;align-items:center;gap:6px;background:rgba(3,0,20,.65);
-border:1px solid rgba(129,140,248,.25);padding:6px 10px;border-radius:12px;margin:5px 0;font-size:14px;text-align:left}
-#login{max-width:360px;margin:45px auto;display:grid;gap:10px;padding:26px;border-radius:22px;text-align:center;
-background:linear-gradient(165deg,rgba(76,29,149,.6),rgba(10,6,32,.95));border:1px solid rgba(167,139,250,.5);
-box-shadow:0 0 35px rgba(124,58,237,.45)}
-.logo-login{width:150px;height:150px;object-fit:cover;border-radius:28px;margin:0 auto;display:block;
-box-shadow:0 0 30px rgba(34,211,238,.55);border:1px solid rgba(34,211,238,.65)}
+.item{display:flex;justify-content:space-between;align-items:center;gap:6px;background:rgba(3,0,20,.65);border:1px solid rgba(129,140,248,.25);padding:6px 10px;border-radius:12px;margin:5px 0;font-size:14px;text-align:left}
+#login{max-width:360px;margin:45px auto;display:grid;gap:10px;padding:26px;border-radius:22px;text-align:center;background:linear-gradient(165deg,rgba(76,29,149,.6),rgba(10,6,32,.95));border:1px solid rgba(167,139,250,.5)}
+.logo-login{width:150px;height:150px;object-fit:cover;border-radius:28px;margin:0 auto;display:block;border:1px solid rgba(34,211,238,.65)}
 #riwayat p,#riwayatShift p{background:rgba(10,6,32,.7);border-left:3px solid #7c3aed;padding:9px 12px;border-radius:10px}
 #struk{display:none}
-.popup-bg{position:fixed;inset:0;z-index:999;display:none;align-items:center;justify-content:center;padding:16px;
-background:rgba(2,0,12,.78);backdrop-filter:blur(6px)}
+.popup-bg{position:fixed;inset:0;z-index:999;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(2,0,12,.78)}
 .popup-bg.tampil{display:flex}
-.popup{width:min(100%,420px);max-height:92vh;overflow:auto;border-radius:26px;padding:24px;text-align:center;
-background:radial-gradient(420px 220px at 50% -60px,rgba(34,211,238,.5),transparent 65%),
-linear-gradient(165deg,#2e1065,#0b0620 55%,#082f49);
-border:1px solid rgba(34,211,238,.65);
-box-shadow:0 0 0 1px rgba(232,121,249,.35),0 0 45px rgba(124,58,237,.75),0 24px 60px rgba(0,0,0,.7);
-animation:popupMasuk .28s ease}
-@keyframes popupMasuk{from{opacity:0;transform:translateY(22px) scale(.96)}to{opacity:1;transform:none}}
-.popup-ikon{width:74px;height:74px;margin:0 auto 10px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:38px;
-background:linear-gradient(135deg,#7c3aed,#0891b2);box-shadow:0 0 30px rgba(34,211,238,.75)}
-.popup h2{font-size:24px}
-.popup-operator{font-size:20px;font-weight:900;margin:4px 0}
-.popup-waktu{color:#a5f3fc;font-size:13px;line-height:1.6}
+.popup{width:min(100%,420px);max-height:92vh;overflow:auto;border-radius:26px;padding:24px;text-align:center;background:linear-gradient(165deg,#2e1065,#0b0620 55%,#082f49);border:1px solid rgba(34,211,238,.65)}
+.popup-ikon{width:74px;height:74px;margin:0 auto 10px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:38px;background:linear-gradient(135deg,#7c3aed,#0891b2)}
+.popup-operator{font-size:20px;font-weight:900}.popup-waktu{color:#a5f3fc;font-size:13px;line-height:1.6}
 .popup-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:16px 0}
 .popup-grid.dua{grid-template-columns:repeat(2,1fr)}
 .popup-kartu{padding:12px 6px;border-radius:16px;background:rgba(3,0,20,.62);border:1px solid rgba(129,140,248,.4)}
-.popup-kartu small{display:block;color:#c4b5fd;font-weight:800;font-size:11px;letter-spacing:.5px}
-.popup-kartu b{display:block;margin-top:5px;font-size:16px}
-.popup-total{padding:16px;border-radius:18px;margin:12px 0;
-background:linear-gradient(90deg,rgba(124,58,237,.55),rgba(8,145,178,.45));
-border:1px solid rgba(253,224,71,.55);box-shadow:0 0 24px rgba(253,224,71,.22)}
-.popup-total small{display:block;color:#e9d5ff;font-weight:800;letter-spacing:1px}
-.popup-total b{display:block;font-size:38px;color:#fde047;text-shadow:0 0 20px rgba(253,224,71,.75);margin-top:3px}
-.popup-warn{padding:11px;border-radius:14px;background:rgba(245,158,11,.16);border:1px solid rgba(245,158,11,.65);color:#fde68a;font-size:13px;line-height:1.5}
+.popup-kartu small{display:block;color:#c4b5fd;font-weight:800;font-size:11px}
+.popup-kartu b{display:block;margin-top:5px}
+.popup-total{padding:16px;border-radius:18px;margin:12px 0;background:linear-gradient(90deg,rgba(124,58,237,.55),rgba(8,145,178,.45));border:1px solid rgba(253,224,71,.55)}
+.popup-total b{display:block;font-size:38px;color:#fde047;margin-top:3px}
+.popup-warn{padding:11px;border-radius:14px;background:rgba(245,158,11,.16);border:1px solid rgba(245,158,11,.65);color:#fde68a;font-size:13px}
 .popup-tombol{display:grid;grid-template-columns:1fr 1.5fr;gap:10px;margin-top:18px}
-.popup-tombol button{padding:14px 10px;border-radius:15px;font-size:15px;margin:0}
+.popup-tombol button{padding:14px 10px;margin:0}
 .popup-tv{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0}
-.popup-tv button{padding:14px 6px;border-radius:16px;margin:0;line-height:1.5}
-.popup-tv small{display:block;font-weight:700;opacity:.85}
+.popup-tv button{padding:14px 6px;margin:0}.popup-tv small{display:block}
 .popup-metode{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 4px}
-.popup-metode button{padding:16px 8px;border-radius:16px;margin:0;font-size:17px;
-background:rgba(3,0,20,.62);border:2px solid rgba(129,140,248,.4);box-shadow:none;color:#c4b5fd}
-.popup-metode button.aktif{background:linear-gradient(90deg,#059669,#0891b2);color:#fff;
-border-color:#22d3ee;box-shadow:0 0 22px rgba(34,211,238,.65)}
-.popup-metode-label{color:#c4b5fd;font-weight:800;font-size:12px;letter-spacing:1px;margin-top:14px}
-@media(max-width:900px){
-.layout{display:block}.sidebar{height:auto;position:static;padding:12px}
-.logo{margin-bottom:8px}.nav{display:inline-block;width:auto;padding:8px 10px;font-size:13px}
-.konten{display:block}.detail{position:static;margin-top:14px}
-.stats{grid-template-columns:repeat(2,1fr)}
-}
-@media(max-width:600px){
-.main{padding:12px}h2{font-size:22px}
-.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.card{padding:0 8px 12px}.foto{height:66px;font-size:38px;margin:0 -8px 8px}
-.timer{font-size:24px}.detail .timer{font-size:36px}
-button,input,select{font-size:13px;padding:9px}.box input{width:100%}
-.popup{padding:20px 16px}.popup-total b{font-size:32px}
-}
-@media print{
-body{background:#fff;color:#000}#login,#app,.popup-bg{display:none!important}
-#struk{display:block;font-family:monospace;white-space:pre-wrap;font-size:14px}
-}
+.popup-metode button{padding:16px 8px;margin:0;background:rgba(3,0,20,.62);border:2px solid rgba(129,140,248,.4);color:#c4b5fd}
+.popup-metode button.aktif{background:linear-gradient(90deg,#059669,#0891b2);color:#fff;border-color:#22d3ee}
+@media(max-width:900px){.layout{display:block}.sidebar{height:auto;position:static;padding:12px}.logo{margin-bottom:8px}.nav{display:inline-block;width:auto;padding:8px 10px;font-size:13px}.konten{display:block}.detail{position:static;margin-top:14px}.stats{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:600px){.main{padding:12px}h2{font-size:22px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.card{padding:0 8px 12px}.foto{height:66px;font-size:38px;margin:0 -8px 8px}.timer{font-size:24px}button,input,select{font-size:13px;padding:9px}.box input{width:100%}}
+@media print{body{background:#fff;color:#000}#login,#app,.popup-bg{display:none!important}#struk{display:block;font-family:monospace;white-space:pre-wrap}}
 </style></head><body>
 <div id="login">
-<img class="logo-login" src="9b0aae74-e4c5-8db0-20e3-a71549de62d5.jpeg" alt="PRISM GAMING STATION">
+<img class="logo-login" src="9b0aae74-e4c5-8db0-20e3-a71549de62d5.jpeg">
 <h2>🎮 PRISM GAMING STATION</h2>
-<input id="email" placeholder="Email">
-<input id="pass" type="password" placeholder="Password">
-<button onclick="login()">LOGIN</button>
-<p id="err" style="color:#f87171"></p>
+<input id="email" placeholder="Email"><input id="pass" type="password" placeholder="Password">
+<button onclick="login()">LOGIN</button><p id="err" style="color:#f87171"></p>
 </div>
-
-<div id="app" style="display:none">
-<div class="layout">
+<div id="app" style="display:none"><div class="layout">
 <aside class="sidebar">
-<div class="logo"><img class="logo-img" src="9b0aae74-e4c5-8db0-20e3-a71549de62d5.jpeg" alt="Logo">🎮 PRISM<br><span>GAMING STATION</span></div>
+<div class="logo"><img class="logo-img" src="9b0aae74-e4c5-8db0-20e3-a71549de62d5.jpeg">🎮 PRISM<br><span>GAMING STATION</span></div>
 <button class="nav aktif" onclick="ke('atas')">▦ Dashboard</button>
 <button class="nav" onclick="ke('sesiBox')">🎮 Sesi Bermain</button>
 <button class="nav" id="navCafe" onclick="ke('cafeBox')">☕ Menu Cafe</button>
 <button class="nav" onclick="ke('trxBox')">🧾 Transaksi</button>
 <button class="nav" id="navLaporan" onclick="ke('periodeBox')">📊 Laporan</button>
 <button class="nav" id="navAtur" onclick="ke('aturBox')">⚙️ Pengaturan</button>
-<p id="user" style="color:#c4b5fd"></p>
-<p id="shiftInfo" style="color:#67e8f9;font-size:13px"></p>
+<p id="user" style="color:#c4b5fd"></p><p id="shiftInfo" style="color:#67e8f9;font-size:13px"></p>
 <button class="stop" onclick="logoutShift()">Keluar / Ganti Shift</button>
 </aside>
-
 <main class="main" id="atas">
 <div class="running"><div class="running-track" id="runningText"></div></div>
 <h2>🎮 PRISM GAMING STATION</h2>
 <input id="cari" placeholder="🔍 Cari TV, PS, ruangan, nama pelanggan" style="width:min(100%,460px)" oninput="gambar()">
-
-<div class="stats" id="statsBox">
-<div class="stat"><small>🖥️ TV AKTIF</small><b id="statAktif">10</b></div>
+<div class="stats">
+<div class="stat"><small>🖥️ TV AKTIF</small><b id="statAktif">20</b></div>
 <div class="stat"><small>🎮 SEDANG BERMAIN</small><b id="statMain">0</b></div>
 <div class="stat"><small>💰 PENDAPATAN HARI INI</small><b id="total">Rp0</b></div>
 <div class="stat"><small>☕ ORDER CAFE HARI INI</small><b id="statCafe">0</b></div>
 </div>
-
 <div class="box" id="periodeBox"><h3>📅 Laporan Pendapatan per Periode</h3>
 <label>Dari tanggal<br><input type="date" id="tanggalDari"></label>
 <label>Sampai tanggal<br><input type="date" id="tanggalSampai"></label><br>
 <button class="hijau" onclick="hitungPeriode()">Hitung Pendapatan</button>
 <button class="abu" onclick="presetBulanIni()">Bulan Ini</button>
 <button class="abu" onclick="presetBulanLalu()">Bulan Lalu</button>
-<div id="hasilPeriode" style="margin-top:12px"></div>
-</div>
-
-<div class="konten">
-<section id="sesiBox"><div class="grid" id="grid"></div></section>
-<aside class="detail" id="detail"></aside>
-</div>
-
+<div id="hasilPeriode" style="margin-top:12px"></div></div>
+<div class="konten"><section id="sesiBox"><div class="grid" id="grid"></div></section>
+<aside class="detail" id="detail"></aside></div>
 <div class="box" id="aturBox"><h3>📢 Running Text</h3>
 <input id="runningInput" placeholder="Tulis promo di sini">
-<button class="hijau" onclick="simpanRunning()">Simpan Teks</button>
-</div>
-
+<button class="hijau" onclick="simpanRunning()">Simpan Teks</button></div>
 <div class="box" id="cafeBox"><h3>☕ Menu Cafe</h3>
-<input id="menuNama" placeholder="Nama menu, cth: Indomie Goreng">
-<input id="menuHarga" type="number" placeholder="Harga">
-<button class="hijau" onclick="simpanMenu()">Simpan Menu</button>
-<div id="daftarMenu"></div></div>
-
+<input id="menuNama" placeholder="Nama menu"><input id="menuHarga" type="number" placeholder="Harga">
+<button class="hijau" onclick="simpanMenu()">Simpan Menu</button><div id="daftarMenu"></div></div>
 <div id="trxBox"><h3>🧾 Riwayat Terakhir</h3><div id="riwayat"></div>
 <h3>🔄 Riwayat Ganti Shift</h3><div id="riwayatShift"></div></div>
-</main>
-</div>
-</div>
-
-<div class="popup-bg" id="popupShift">
-<div class="popup" id="popupIsi"></div>
-</div>
+</main></div></div>
+<div class="popup-bg" id="popupShift"><div class="popup" id="popupIsi"></div></div>
 <div id="struk"></div>
-
 <script>
 const EMAIL_ADMIN="admin@rentalps.com";
-firebase.initializeApp({
-apiKey:"AIzaSyD_rMgg5T2OeBIHzpvZjOUZbNEoa_XTZqY",
-authDomain:"billing-rental-ps-889b5.firebaseapp.com",
-projectId:"billing-rental-ps-889b5",
-storageBucket:"billing-rental-ps-889b5.firebasestorage.app",
-messagingSenderId:"497621564397",
-appId:"1:497621564397:web:d686b43d506ab0242e05e4"
-});
-const auth=firebase.auth(), db=firebase.firestore();
+firebase.initializeApp({apiKey:"AIzaSyD_rMgg5T2OeBIHzpvZjOUZbNEoa_XTZqY",authDomain:"billing-rental-ps-889b5.firebaseapp.com",projectId:"billing-rental-ps-889b5",storageBucket:"billing-rental-ps-889b5.firebasestorage.app",messagingSenderId:"497621564397",appId:"1:497621564397:web:d686b43d506ab0242e05e4"});
+const auth=firebase.auth(),db=firebase.firestore();
 const naik=n=>firebase.firestore.FieldValue.increment(n);
+const U=(ps,tarif,ruang)=>({ps,tarif,ruang});
 const DEFAULT_UNIT=[
-{ps:"PS3",tarif:5000,ruang:"Ruang Utama"},{ps:"PS3",tarif:5000,ruang:"Ruang Utama"},
-{ps:"PS3",tarif:5000,ruang:"Ruang Utama"},{ps:"PS3",tarif:5000,ruang:"Ruang Utama"},
-{ps:"PS3",tarif:5000,ruang:"Ruang Utama"},{ps:"PS4",tarif:8000,ruang:"Ruang VIP"},
-{ps:"PS3",tarif:5000,ruang:"Ruang Utama"},{ps:"PS3",tarif:5000,ruang:"Ruang Utama"},
-{ps:"PS4",tarif:10000,ruang:"Ruang VIP"},{ps:"PS4",tarif:10000,ruang:"Ruang VIP"}];
-const DEFAULT_MENU=[
-{nama:"Indomie Goreng",harga:10000},{nama:"Indomie Rebus",harga:10000},
-{nama:"Kopi",harga:5000},{nama:"Es Teh",harga:5000},{nama:"Air Mineral",harga:3000}];
+U("PS3",5000,"Ruang Utama"),U("PS3",5000,"Ruang Utama"),U("PS3",5000,"Ruang Utama"),U("PS3",5000,"Ruang Utama"),U("PS3",5000,"Ruang Utama"),
+U("PS4",8000,"Ruang VIP"),U("PS3",5000,"Ruang Utama"),U("PS3",5000,"Ruang Utama"),U("PS4",10000,"Ruang VIP"),U("PS4",10000,"Ruang VIP"),
+U("PS3",5000,"Ruang Utama"),U("PS3",5000,"Ruang Utama"),U("PS3",5000,"Ruang Utama"),U("PS3",5000,"Ruang Utama"),U("PS3",5000,"Ruang Utama"),
+U("PS3",5000,"Ruang Utama"),U("PS3",5000,"Ruang Utama"),U("PS3",5000,"Ruang Utama"),U("PS3",5000,"Ruang Utama"),U("PS3",5000,"Ruang Utama")];
+const DEFAULT_MENU=[{nama:"Indomie Goreng",harga:10000},{nama:"Indomie Rebus",harga:10000},{nama:"Kopi",harga:5000},{nama:"Es Teh",harga:5000},{nama:"Air Mineral",harga:3000}];
 const DEFAULT_RUNNING="🎮 SELAMAT DATANG DI PRISM GAMING STATION • PAKET 1 JAM MULAI Rp5.000 • 🎁 FREE 3 MENIT • ☕ INDOMIE + ES TEH READY • ";
-let sesi={}, nama="", emailLogin="", isAdmin=false, units=DEFAULT_UNIT, menus=DEFAULT_MENU, perawatan=[], editMenuIdx=-1;
-let dengarSudah=false, dipilih=1, orderCafeHariIni=0, shiftMulai=0;
-let sedangStop=new Set();
+let sesi={},nama="",emailLogin="",isAdmin=false,units=DEFAULT_UNIT,menus=DEFAULT_MENU,perawatan=[],editMenuIdx=-1;
+let dengarSudah=false,dipilih=1,orderCafeHariIni=0,shiftMulai=0,sedangStop=new Set();
 const rp=n=>"Rp"+Math.round(n).toLocaleString("id-ID");
 const jam=t=>new Date(t).toLocaleString("id-ID",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});
 const cafeTotal=s=>(s.cafe||[]).reduce((a,b)=>a+b.harga*b.qty,0);
@@ -231,414 +146,212 @@ const fmt=d=>[d/3600,d/60%60,d%60].map(x=>String(Math.floor(Math.max(0,x))).padS
 const labelSesi=s=>s.gratis?"FREE 3 Menit":s.paketMenit?"Paket "+(s.paketMenit/60)+" jam":null;
 const labelMetode=m=>m==="QRIS"?"📱 QRIS":"💵 Cash";
 const esc=t=>String(t||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function hanyaAdmin(){
-if(isAdmin)return true;
-alert("🔒 Hanya admin yang bisa mengubah ini");
-return false;
-}
+function hanyaAdmin(){if(isAdmin)return true;alert("🔒 Hanya admin yang bisa mengubah ini");return false}
 function ke(id){document.getElementById(id)?.scrollIntoView({behavior:"smooth"})}
-function tampilRunning(teks){
-let t=(teks||DEFAULT_RUNNING).trim()+" • ";
-runningText.textContent=t+t;
-if(document.activeElement!==runningInput)runningInput.value=teks||DEFAULT_RUNNING;
-}
-async function simpanRunning(){
-if(!hanyaAdmin())return;
-if(!runningInput.value.trim())return alert("Isi teksnya dulu");
-await db.collection("pengaturan").doc("running").set({teks:runningInput.value.trim()});
-alert("Running text tersimpan");
-}
-function formatTanggalInput(d){
-return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
-}
-function presetBulanIni(){
-let s=new Date();
-tanggalDari.value=formatTanggalInput(new Date(s.getFullYear(),s.getMonth(),1));
-tanggalSampai.value=formatTanggalInput(s);
-hitungPeriode();
-}
-function presetBulanLalu(){
-let s=new Date();
-tanggalDari.value=formatTanggalInput(new Date(s.getFullYear(),s.getMonth()-1,1));
-tanggalSampai.value=formatTanggalInput(new Date(s.getFullYear(),s.getMonth(),0));
-hitungPeriode();
-}
+function tampilRunning(teks){let t=(teks||DEFAULT_RUNNING).trim()+" • ";runningText.textContent=t+t;if(document.activeElement!==runningInput)runningInput.value=teks||DEFAULT_RUNNING}
+async function simpanRunning(){if(!hanyaAdmin()||!runningInput.value.trim())return alert("Isi teksnya dulu");await db.collection("pengaturan").doc("running").set({teks:runningInput.value.trim()});alert("Running text tersimpan")}
+const fTgl=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+function presetBulanIni(){let s=new Date();tanggalDari.value=fTgl(new Date(s.getFullYear(),s.getMonth(),1));tanggalSampai.value=fTgl(s);hitungPeriode()}
+function presetBulanLalu(){let s=new Date();tanggalDari.value=fTgl(new Date(s.getFullYear(),s.getMonth()-1,1));tanggalSampai.value=fTgl(new Date(s.getFullYear(),s.getMonth(),0));hitungPeriode()}
 async function hitungPeriode(){
 if(!hanyaAdmin())return;
-if(!tanggalDari.value||!tanggalSampai.value)return alert("Pilih tanggal dari dan sampai dulu");
-let mulai=new Date(tanggalDari.value+"T00:00:00").getTime();
-let selesai=new Date(tanggalSampai.value+"T23:59:59").getTime();
+if(!tanggalDari.value||!tanggalSampai.value)return alert("Pilih tanggal dulu");
+let mulai=new Date(tanggalDari.value+"T00:00:00").getTime(),selesai=new Date(tanggalSampai.value+"T23:59:59").getTime();
 if(selesai<mulai)return alert("Tanggal sampai tidak boleh sebelum tanggal dari");
 hasilPeriode.innerHTML="Menghitung...";
 try{
-let snap=await db.collection("transaksi")
-.where("selesai",">=",mulai).where("selesai","<=",selesai).get();
+let snap=await db.collection("transaksi").where("selesai",">=",mulai).where("selesai","<=",selesai).get();
 let jumlah=0,billing=0,cafe=0,totalBayar=0,cash=0,qris=0,perOperator={},perTV={};
-snap.forEach(d=>{
-let x=d.data();
-jumlah++;billing+=x.billing||0;cafe+=x.cafeTotal||0;totalBayar+=x.bayar||0;
+snap.forEach(d=>{let x=d.data();jumlah++;billing+=x.billing||0;cafe+=x.cafeTotal||0;totalBayar+=x.bayar||0;
 if(x.metode==="QRIS")qris+=x.bayar||0;else cash+=x.bayar||0;
-let op=x.operator||"-";
-perOperator[op]=(perOperator[op]||0)+(x.bayar||0);
-perTV[x.tv]=(perTV[x.tv]||0)+(x.bayar||0);
-});
-let rincianOperator=Object.entries(perOperator).sort((a,b)=>b[1]-a[1])
-.map(([op,n])=>`<div class="baris"><span>👤 ${esc(op)}</span><b>${rp(n)}</b></div>`).join("")||"-";
-let rincianTV=Object.entries(perTV).sort((a,b)=>b[1]-a[1])
-.map(([tv,n])=>`<div class="baris"><span>📺 TV ${tv}</span><b>${rp(n)}</b></div>`).join("")||"-";
-hasilPeriode.innerHTML=
-`<div class="baris"><span>Periode</span><b>${tanggalDari.value} s/d ${tanggalSampai.value}</b></div>
+perOperator[x.operator||"-"]=(perOperator[x.operator||"-"]||0)+(x.bayar||0);
+perTV[x.tv]=(perTV[x.tv]||0)+(x.bayar||0)});
+let rOp=Object.entries(perOperator).sort((a,b)=>b[1]-a[1]).map(([o,n])=>`<div class="baris"><span>👤 ${esc(o)}</span><b>${rp(n)}</b></div>`).join("")||"-";
+let rTV=Object.entries(perTV).sort((a,b)=>b[1]-a[1]).map(([t,n])=>`<div class="baris"><span>📺 TV ${t}</span><b>${rp(n)}</b></div>`).join("")||"-";
+hasilPeriode.innerHTML=`<div class="baris"><span>Periode</span><b>${tanggalDari.value} s/d ${tanggalSampai.value}</b></div>
 <div class="baris"><span>Jumlah transaksi</span><b>${jumlah}x</b></div>
 <div class="baris"><span>Pendapatan Billing</span><b>${rp(billing)}</b></div>
 <div class="baris"><span>Pendapatan Cafe</span><b>${rp(cafe)}</b></div>
 <div class="baris"><span>💵 Cash</span><b>${rp(cash)}</b></div>
 <div class="baris"><span>📱 QRIS</span><b>${rp(qris)}</b></div>
-<div class="baris"><span>TOTAL PENDAPATAN</span><span class="total">${rp(totalBayar)}</span></div>
-<h3>Per Operator</h3>${rincianOperator}
-<h3>Per TV</h3>${rincianTV}`;
-}catch(e){
-hasilPeriode.innerHTML="ERROR: "+e.message;
-}
+<div class="baris"><span>TOTAL</span><span class="total">${rp(totalBayar)}</span></div>
+<h3>Per Operator</h3>${rOp}<h3>Per TV</h3>${rTV}`;
+}catch(e){hasilPeriode.innerHTML="ERROR: "+e.message}
 }
 async function siapkanCounterShift(){
 let ref=db.collection("shiftAktif").doc(emailLogin);
-let doc=await ref.get();
-if(doc.exists)return;
+if((await ref.get()).exists)return;
 let snap=await db.collection("transaksi").where("selesai",">=",shiftMulai).get();
 let jumlah=0,billing=0,cafe=0,totalBayar=0,cash=0,qris=0;
-snap.forEach(d=>{
-let x=d.data();
-if(x.operator!==nama)return;
-jumlah++;billing+=x.billing||0;cafe+=x.cafeTotal||0;totalBayar+=x.bayar||0;
-if(x.metode==="QRIS")qris+=x.bayar||0;else cash+=x.bayar||0;
-});
+snap.forEach(d=>{let x=d.data();if(x.operator!==nama)return;jumlah++;billing+=x.billing||0;cafe+=x.cafeTotal||0;totalBayar+=x.bayar||0;
+if(x.metode==="QRIS")qris+=x.bayar||0;else cash+=x.bayar||0});
 await ref.set({operator:nama,email:emailLogin,mulai:shiftMulai,jumlah,billing,cafe,total:totalBayar,cash,qris});
 }
-function tutupPopup(){popupShift.classList.remove("tampil");}
-function pilihanMetodeHTML(metodeAwal){
-let m=metodeAwal==="QRIS"?"QRIS":"Cash";
-return `<div class="popup-metode-label">METODE PEMBAYARAN</div>
-<div class="popup-metode">
-<button data-metode="Cash" class="${m==="Cash"?"aktif":""}">💵 Cash</button>
-<button data-metode="QRIS" class="${m==="QRIS"?"aktif":""}">📱 QRIS</button>
-</div>`;
-}
-function pasangPilihanMetode(metodeAwal){
-let terpilih=metodeAwal==="QRIS"?"QRIS":"Cash";
-popupIsi.querySelectorAll("[data-metode]").forEach(b=>{
-b.onclick=()=>{
-terpilih=b.dataset.metode;
-popupIsi.querySelectorAll("[data-metode]").forEach(x=>x.classList.toggle("aktif",x===b));
-};
-});
-return ()=>terpilih;
-}
-function popupLaporanShift(x,selesai,tvMain){
-return new Promise(resolve=>{
-let cash=x.cash!==undefined?x.cash:(x.total||0);
-let qris=x.qris||0;
-popupIsi.innerHTML=`
-<div class="popup-ikon">🔄</div>
-<h2>Laporan Ganti Shift</h2>
+function tutupPopup(){popupShift.classList.remove("tampil")}
+function pilihanMetodeHTML(m){m=m==="QRIS"?"QRIS":"Cash";return `<div style="color:#c4b5fd;font-weight:800;font-size:12px;margin-top:14px">METODE PEMBAYARAN</div>
+<div class="popup-metode"><button data-metode="Cash" class="${m==="Cash"?"aktif":""}">💵 Cash</button>
+<button data-metode="QRIS" class="${m==="QRIS"?"aktif":""}">📱 QRIS</button></div>`}
+function pasangPilihanMetode(m){let t=m==="QRIS"?"QRIS":"Cash";
+popupIsi.querySelectorAll("[data-metode]").forEach(b=>b.onclick=()=>{t=b.dataset.metode;
+popupIsi.querySelectorAll("[data-metode]").forEach(x=>x.classList.toggle("aktif",x===b))});
+return()=>t}
+function popupLaporanShift(x,selesai,tvMain){return new Promise(res=>{
+popupIsi.innerHTML=`<div class="popup-ikon">🔄</div><h2>Laporan Ganti Shift</h2>
 <div class="popup-operator">👤 ${esc(nama)}</div>
 <div class="popup-waktu">🕐 Mulai: ${jam(shiftMulai)}<br>🏁 Logout: ${jam(selesai)}</div>
-<div class="popup-grid">
-<div class="popup-kartu"><small>🧾 TRANSAKSI</small><b>${x.jumlah||0}x</b></div>
+<div class="popup-grid"><div class="popup-kartu"><small>🧾 TRANSAKSI</small><b>${x.jumlah||0}x</b></div>
 <div class="popup-kartu"><small>🎮 BILLING</small><b>${rp(x.billing||0)}</b></div>
-<div class="popup-kartu"><small>☕ CAFE</small><b>${rp(x.cafe||0)}</b></div>
-</div>
-<div class="popup-grid dua" style="margin-top:0">
-<div class="popup-kartu"><small>💵 CASH</small><b>${rp(cash)}</b></div>
-<div class="popup-kartu"><small>📱 QRIS</small><b>${rp(qris)}</b></div>
-</div>
+<div class="popup-kartu"><small>☕ CAFE</small><b>${rp(x.cafe||0)}</b></div></div>
+<div class="popup-grid dua"><div class="popup-kartu"><small>💵 CASH</small><b>${rp(x.cash??x.total??0)}</b></div>
+<div class="popup-kartu"><small>📱 QRIS</small><b>${rp(x.qris||0)}</b></div></div>
 <div class="popup-total"><small>💰 TOTAL PENDAPATAN</small><b>${rp(x.total||0)}</b></div>
-${tvMain.length?`<div class="popup-warn">⚠️ Masih ada TV main: <b>${tvMain.map(i=>"TV "+i).join(", ")}</b><br>Belum masuk pendapatan di atas.</div>`:""}
-<div class="popup-tombol">
-<button class="abu" id="popupBatal">Batal</button>
-<button class="stop" id="popupLogout">Logout &amp; Simpan</button>
-</div>`;
+${tvMain.length?`<div class="popup-warn">⚠️ Masih ada TV main: <b>${tvMain.map(i=>"TV "+i).join(", ")}</b></div>`:""}
+<div class="popup-tombol"><button class="abu" id="pBatal">Batal</button>
+<button class="stop" id="pLogout">Logout &amp; Simpan</button></div>`;
 popupShift.classList.add("tampil");
-document.getElementById("popupBatal").onclick=()=>{tutupPopup();resolve(false);};
-document.getElementById("popupLogout").onclick=()=>{tutupPopup();resolve(true);};
-});
-}
+pBatal.onclick=()=>{tutupPopup();res(false)};pLogout.onclick=()=>{tutupPopup();res(true)}})}
 function popupShiftSelesai(x){
-let cash=x.cash!==undefined?x.cash:(x.total||0);
-popupIsi.innerHTML=`
-<div class="popup-ikon">✅</div>
-<h2>Shift Selesai</h2>
+popupIsi.innerHTML=`<div class="popup-ikon">✅</div><h2>Shift Selesai</h2>
 <div class="popup-operator">👤 ${esc(nama)}</div>
-<div class="popup-grid dua">
-<div class="popup-kartu"><small>💵 CASH</small><b>${rp(cash)}</b></div>
-<div class="popup-kartu"><small>📱 QRIS</small><b>${rp(x.qris||0)}</b></div>
-</div>
-<div class="popup-total"><small>💰 TOTAL PENDAPATAN</small><b>${rp(x.total||0)}</b></div>
-<p style="color:#c4b5fd">Laporan shift sudah tersimpan.<br>Sampai jumpa di shift berikutnya 👋</p>
-<div class="popup-tombol" style="grid-template-columns:1fr">
-<button id="popupTutup">Tutup</button>
-</div>`;
-popupShift.classList.add("tampil");
-document.getElementById("popupTutup").onclick=tutupPopup;
-}
-function popupBayar(i,s,h){
-return new Promise(resolve=>{
+<div class="popup-grid dua"><div class="popup-kartu"><small>💵 CASH</small><b>${rp(x.cash??x.total??0)}</b></div>
+<div class="popup-kartu"><small>📱 QRIS</small><b>${rp(x.qris||0)}</b></div></div>
+<div class="popup-total"><small>💰 TOTAL</small><b>${rp(x.total||0)}</b></div>
+<p style="color:#c4b5fd">Laporan shift sudah tersimpan 👋</p>
+<div class="popup-tombol" style="grid-template-columns:1fr"><button id="pTutup">Tutup</button></div>`;
+popupShift.classList.add("tampil");pTutup.onclick=tutupPopup}
+function popupBayar(i,s,h,habis){return new Promise(res=>{
 let cafe=(s.cafe||[]).map(c=>`<div class="baris"><span>☕ ${esc(c.nama)} x${c.qty}</span><b>${rp(c.harga*c.qty)}</b></div>`).join("");
-popupIsi.innerHTML=`
-<div class="popup-ikon">🧾</div>
-<h2>Stop / Bayar</h2>
+popupIsi.innerHTML=`<div class="popup-ikon">${habis?"⏰":"🧾"}</div><h2>${habis?"Waktu Habis!":"Stop / Bayar"}</h2>
 <div class="popup-operator">📺 TV ${i} • ${esc(s.ps||"")}</div>
-<div class="popup-waktu">${s.pelanggan?"👤 "+esc(s.pelanggan)+" • ":""}${esc(s.ruang||"")}<br>
-⏱️ ${labelSesi(s)||h.menit+" menit"}</div>
-<div class="popup-grid dua">
-<div class="popup-kartu"><small>🎮 BILLING</small><b>${rp(h.billing)}</b></div>
-<div class="popup-kartu"><small>☕ CAFE</small><b>${rp(h.cafe)}</b></div>
-</div>
-${cafe}
+<div class="popup-waktu">${s.pelanggan?"👤 "+esc(s.pelanggan)+" • ":""}${esc(s.ruang||"")}<br>⏱️ ${labelSesi(s)||h.menit+" menit"}${habis?"<br>Otomatis STOP":""}</div>
+<div class="popup-grid dua"><div class="popup-kartu"><small>🎮 BILLING</small><b>${rp(h.billing)}</b></div>
+<div class="popup-kartu"><small>☕ CAFE</small><b>${rp(h.cafe)}</b></div></div>${cafe}
 <div class="popup-total"><small>💰 TOTAL BAYAR</small><b>${rp(h.bayar)}</b></div>
 ${pilihanMetodeHTML(s.metode)}
-<div class="popup-tombol">
-<button class="abu" id="popupBatal">Batal</button>
-<button class="hijau" id="popupBayarBtn">✅ Bayar &amp; Stop</button>
-</div>`;
+<div class="popup-tombol" ${habis?'style="grid-template-columns:1fr"':""}>
+${habis?"":'<button class="abu" id="pBatal">Batal</button>'}
+<button class="hijau" id="pBayar">✅ Bayar &amp; Stop</button></div>`;
 popupShift.classList.add("tampil");
-let ambilMetode=pasangPilihanMetode(s.metode);
-document.getElementById("popupBatal").onclick=()=>{tutupPopup();resolve(null);};
-document.getElementById("popupBayarBtn").onclick=()=>{tutupPopup();resolve(ambilMetode());};
-});
-}
-function popupWaktuHabis(i,s,h){
-return new Promise(resolve=>{
-popupIsi.innerHTML=`
-<div class="popup-ikon">⏰</div>
-<h2>Waktu Habis!</h2>
-<div class="popup-operator">📺 TV ${i} • ${esc(s.ps||"")}</div>
-<div class="popup-waktu">${s.pelanggan?"👤 "+esc(s.pelanggan)+" • ":""}${labelSesi(s)||""}<br>
-Otomatis STOP</div>
-<div class="popup-grid dua">
-<div class="popup-kartu"><small>🎮 BILLING</small><b>${rp(h.billing)}</b></div>
-<div class="popup-kartu"><small>☕ CAFE</small><b>${rp(h.cafe)}</b></div>
-</div>
-<div class="popup-total"><small>💰 TOTAL BAYAR</small><b>${rp(h.bayar)}</b></div>
-${pilihanMetodeHTML(s.metode)}
-<div class="popup-tombol" style="grid-template-columns:1fr">
-<button class="hijau" id="popupBayarBtn">✅ Bayar &amp; Stop</button>
-</div>`;
-popupShift.classList.add("tampil");
-let ambilMetode=pasangPilihanMetode(s.metode);
-document.getElementById("popupBayarBtn").onclick=()=>{tutupPopup();resolve(ambilMetode());};
-});
-}
+let ambil=pasangPilihanMetode(s.metode);
+if(!habis)pBatal.onclick=()=>{tutupPopup();res(null)};
+pBayar.onclick=()=>{tutupPopup();res(ambil())}})}
 async function pindahTV(i){
 let s=sesi[i];if(!s)return;
 let kosong=units.map((u,idx)=>idx+1).filter(n=>n!==i&&!sesi[n]&&!perawatan[n-1]);
-if(!kosong.length)return alert("Tidak ada TV kosong untuk pindah");
-let tujuan=await new Promise(resolve=>{
-popupIsi.innerHTML=`
-<div class="popup-ikon">🔀</div>
-<h2>Pindah TV</h2>
+if(!kosong.length)return alert("Tidak ada TV kosong");
+let tujuan=await new Promise(res=>{
+popupIsi.innerHTML=`<div class="popup-ikon">🔀</div><h2>Pindah TV</h2>
 <div class="popup-operator">📺 TV ${i} • ${esc(s.ps||"")}</div>
-<div class="popup-waktu">${s.pelanggan?"👤 "+esc(s.pelanggan)+" • ":""}${labelSesi(s)||"Bebas"}<br>
-Timer, paket &amp; cafe ikut pindah, tidak reset.<br><b>Pilih TV tujuan:</b></div>
-<div class="popup-tv">
-${kosong.map(n=>`<button data-tv="${n}">📺 TV ${n}<small>${esc(units[n-1].ps)} • ${esc(units[n-1].ruang||"")}<br>${rp(units[n-1].tarif)}/jam</small></button>`).join("")}
-</div>
-<div class="popup-tombol" style="grid-template-columns:1fr">
-<button class="abu" id="popupBatal">Batal</button>
-</div>`;
+<div class="popup-waktu">Timer, paket &amp; cafe ikut pindah.<br><b>Pilih TV tujuan:</b></div>
+<div class="popup-tv">${kosong.map(n=>`<button data-tv="${n}">📺 TV ${n}<small>${esc(units[n-1].ps)} • ${esc(units[n-1].ruang||"")}<br>${rp(units[n-1].tarif)}/jam</small></button>`).join("")}</div>
+<div class="popup-tombol" style="grid-template-columns:1fr"><button class="abu" id="pBatal">Batal</button></div>`;
 popupShift.classList.add("tampil");
-popupIsi.querySelectorAll("[data-tv]").forEach(b=>{
-b.onclick=()=>{tutupPopup();resolve(+b.dataset.tv);};
-});
-document.getElementById("popupBatal").onclick=()=>{tutupPopup();resolve(0);};
-});
+popupIsi.querySelectorAll("[data-tv]").forEach(b=>b.onclick=()=>{tutupPopup();res(+b.dataset.tv)});
+pBatal.onclick=()=>{tutupPopup();res(0)}});
 if(!tujuan)return;
-try{
-let berhasil=false;
+try{let ok=false;
 await db.runTransaction(async tx=>{
-let refAsal=db.collection("sesi").doc(""+i);
-let refTujuan=db.collection("sesi").doc(""+tujuan);
-let docAsal=await tx.get(refAsal);
-let docTujuan=await tx.get(refTujuan);
-if(!docAsal.exists||docTujuan.exists)return;
-let data=docAsal.data();
-data.ps=units[tujuan-1].ps;
-data.ruang=units[tujuan-1].ruang||"Ruang Utama";
-tx.set(refTujuan,data);
-tx.delete(refAsal);
-berhasil=true;
-});
-if(berhasil){
-dipilih=tujuan;
-alert("🔀 Berhasil pindah dari TV "+i+" ke TV "+tujuan);
-}else{
-alert("TV tujuan sudah terisi, pilih TV lain");
+let a=db.collection("sesi").doc(""+i),b=db.collection("sesi").doc(""+tujuan);
+let da=await tx.get(a),dbb=await tx.get(b);
+if(!da.exists||dbb.exists)return;
+let data=da.data();data.ps=units[tujuan-1].ps;data.ruang=units[tujuan-1].ruang||"Ruang Utama";
+tx.set(b,data);tx.delete(a);ok=true});
+if(ok){dipilih=tujuan;alert("🔀 Berhasil pindah ke TV "+tujuan)}else alert("TV tujuan sudah terisi");
+}catch(e){alert("ERROR: "+e.message)}
 }
-}catch(e){
-alert("ERROR: "+e.message);
-}
-}
-function login(){
-auth.signInWithEmailAndPassword(email.value.trim(),pass.value)
-.catch(e=>err.textContent="Email / password salah");
-}
+function login(){auth.signInWithEmailAndPassword(email.value.trim(),pass.value).catch(()=>err.textContent="Email / password salah")}
 auth.onAuthStateChanged(u=>{
 document.getElementById("login").style.display=u?"none":"block";
 document.getElementById("app").style.display=u?"block":"none";
 if(!u)return;
-emailLogin=u.email;
-isAdmin=emailLogin.toLowerCase()===EMAIL_ADMIN;
+emailLogin=u.email;isAdmin=emailLogin.toLowerCase()===EMAIL_ADMIN;
 nama=u.email.split("@")[0].toUpperCase();
 user.textContent="Login: "+nama+" ("+(isAdmin?"ADMIN":"OPERATOR")+")";
-["periodeBox","aturBox","cafeBox","navCafe","navLaporan","navAtur"].forEach(id=>{
-document.getElementById(id).style.display=isAdmin?"":"none";
-});
-let kunci="shiftMulai_"+emailLogin;
-shiftMulai=+localStorage.getItem(kunci)||0;
-if(!shiftMulai){shiftMulai=Date.now();localStorage.setItem(kunci,shiftMulai);}
+["periodeBox","aturBox","cafeBox","navCafe","navLaporan","navAtur"].forEach(id=>document.getElementById(id).style.display=isAdmin?"":"none");
+let kunci="shiftMulai_"+emailLogin;shiftMulai=+localStorage.getItem(kunci)||0;
+if(!shiftMulai){shiftMulai=Date.now();localStorage.setItem(kunci,shiftMulai)}
 shiftInfo.textContent="Shift mulai: "+jam(shiftMulai);
 let s=new Date();
-if(!tanggalDari.value)tanggalDari.value=formatTanggalInput(new Date(s.getFullYear(),s.getMonth(),1));
-if(!tanggalSampai.value)tanggalSampai.value=formatTanggalInput(s);
+if(!tanggalDari.value)tanggalDari.value=fTgl(new Date(s.getFullYear(),s.getMonth(),1));
+if(!tanggalSampai.value)tanggalSampai.value=fTgl(s);
 tampilRunning(DEFAULT_RUNNING);
-if(!dengarSudah){dengarSudah=true;dengar();}
-siapkanCounterShift().catch(e=>console.log(e));
-gambar();
-});
+if(!dengarSudah){dengarSudah=true;dengar()}
+siapkanCounterShift().catch(console.log);gambar()});
 async function logoutShift(){
-try{
-let selesai=Date.now();
-await siapkanCounterShift();
+try{let selesai=Date.now();await siapkanCounterShift();
 let doc=await db.collection("shiftAktif").doc(emailLogin).get();
 let x=doc.exists?doc.data():{jumlah:0,billing:0,cafe:0,total:0,cash:0,qris:0};
 let tvMain=Object.keys(sesi);
-let lanjut=await popupLaporanShift(x,selesai,tvMain);
-if(!lanjut)return;
-await db.collection("riwayatShift").add({
-operator:nama,email:emailLogin,mulai:shiftMulai,selesai,
-jumlah:x.jumlah||0,billing:x.billing||0,cafe:x.cafe||0,total:x.total||0,
-cash:x.cash!==undefined?x.cash:(x.total||0),qris:x.qris||0,tvMasihMain:tvMain});
+if(!await popupLaporanShift(x,selesai,tvMain))return;
+await db.collection("riwayatShift").add({operator:nama,email:emailLogin,mulai:shiftMulai,selesai,jumlah:x.jumlah||0,billing:x.billing||0,cafe:x.cafe||0,total:x.total||0,cash:x.cash??x.total??0,qris:x.qris||0,tvMasihMain:tvMain});
 await db.collection("shiftAktif").doc(emailLogin).delete();
 localStorage.removeItem("shiftMulai_"+emailLogin);
-let namaSelesai=nama;
-await auth.signOut();
-nama=namaSelesai;
-popupShiftSelesai(x);
-}catch(e){
-alert("ERROR: "+e.message);
-}
-}
+let n=nama;await auth.signOut();nama=n;popupShiftSelesai(x);
+}catch(e){alert("ERROR: "+e.message)}}
 function dengar(){
-db.collection("pengaturan").doc("running").onSnapshot(d=>{
-if(d.exists&&d.data().teks)tampilRunning(d.data().teks);
-});
-db.collection("pengaturan").doc("perawatan").onSnapshot(d=>{
-perawatan=d.exists?(d.data().items||[]):[];gambar();
-});
-db.collection("sesi").onSnapshot(s=>{
-sesi={};s.forEach(d=>sesi[d.id]=d.data());gambar();
-});
+db.collection("pengaturan").doc("running").onSnapshot(d=>{if(d.exists&&d.data().teks)tampilRunning(d.data().teks)});
+db.collection("pengaturan").doc("perawatan").onSnapshot(d=>{perawatan=d.exists?(d.data().items||[]):[];gambar()});
+db.collection("sesi").onSnapshot(s=>{sesi={};s.forEach(d=>sesi[d.id]=d.data());gambar()});
 db.collection("pengaturan").doc("unit").onSnapshot(d=>{
-if(d.exists&&d.data().items)units=d.data().items;gambar();
-});
-db.collection("pengaturan").doc("menu").onSnapshot(d=>{
-if(d.exists&&d.data().items)menus=d.data().items;gambarMenu();gambar();
-});
+if(d.exists&&d.data().items){units=d.data().items;
+while(units.length<20)units.push(U("PS3",5000,"Ruang Utama"))}
+gambar()});
+db.collection("pengaturan").doc("menu").onSnapshot(d=>{if(d.exists&&d.data().items)menus=d.data().items;gambarMenu();gambar()});
 db.collection("riwayatShift").orderBy("selesai","desc").limit(10).onSnapshot(s=>{
-let html="";
-s.forEach(d=>{let x=d.data();
-html+=`<p>🔄 <b>${esc(x.operator)}</b> • ${jam(x.mulai)} s/d ${jam(x.selesai)} • ${x.jumlah} transaksi • <b>${rp(x.total)}</b><br>💵 Cash ${rp(x.cash!==undefined?x.cash:x.total)} • 📱 QRIS ${rp(x.qris||0)}</p>`;});
-riwayatShift.innerHTML=html||"Belum ada ganti shift";
-});
+let html="";s.forEach(d=>{let x=d.data();
+html+=`<p>🔄 <b>${esc(x.operator)}</b> • ${jam(x.mulai)} s/d ${jam(x.selesai)} • ${x.jumlah} transaksi • <b>${rp(x.total)}</b><br>💵 Cash ${rp(x.cash??x.total)} • 📱 QRIS ${rp(x.qris||0)}</p>`});
+riwayatShift.innerHTML=html||"Belum ada ganti shift"});
 const awal=new Date();awal.setHours(0,0,0,0);
-db.collection("transaksi").where("selesai",">=",awal.getTime())
-.onSnapshot(s=>{
+db.collection("transaksi").where("selesai",">=",awal.getTime()).onSnapshot(s=>{
 let tot=0,html="";orderCafeHariIni=0;
-s.forEach(d=>{let x=d.data();tot+=x.bayar;
-orderCafeHariIni+=(x.cafe||[]).reduce((a,b)=>a+(b.qty||0),0);
-html=`<p>TV ${x.tv} ${esc(x.ps)} • ${esc(x.pelanggan||"-")} • ${labelSesi(x)||x.menit+" menit"} • ${rp(x.bayar)} ${labelMetode(x.metode)}${x.cafeTotal?" (cafe "+rp(x.cafeTotal)+")":""} • ${esc(x.operator)}</p>`+html;});
-total.textContent=rp(tot);riwayat.innerHTML=html||"Belum ada";updateStats();
-});
+s.forEach(d=>{let x=d.data();tot+=x.bayar;orderCafeHariIni+=(x.cafe||[]).reduce((a,b)=>a+(b.qty||0),0);
+html=`<p>TV ${x.tv} ${esc(x.ps)} • ${esc(x.pelanggan||"-")} • ${labelSesi(x)||x.menit+" menit"} • ${rp(x.bayar)} ${labelMetode(x.metode)}${x.cafeTotal?" (cafe "+rp(x.cafeTotal)+")":""} • ${esc(x.operator)}</p>`+html});
+total.textContent=rp(tot);riwayat.innerHTML=html||"Belum ada";updateStats()});
 }
-function updateStats(){
-statAktif.textContent=units.length-perawatan.filter(Boolean).length;
-statMain.textContent=Object.keys(sesi).length;
-statCafe.textContent=orderCafeHariIni;
-}
-function gambarMenu(){
-daftarMenu.innerHTML=menus.map((m,i)=>
-`<div class="item"><span>${esc(m.nama)} - ${rp(m.harga)}</span>
-${isAdmin?`<span><button class="edit" onclick="editMenu(${i})">Edit</button>
-<button class="abu" onclick="hapusMenu(${i})">Hapus</button></span>`:""}</div>`).join("")||"Belum ada menu";
-}
-async function simpanMenu(){
-if(!hanyaAdmin())return;
+function updateStats(){statAktif.textContent=units.length-perawatan.filter(Boolean).length;statMain.textContent=Object.keys(sesi).length;statCafe.textContent=orderCafeHariIni}
+function gambarMenu(){daftarMenu.innerHTML=menus.map((m,i)=>`<div class="item"><span>${esc(m.nama)} - ${rp(m.harga)}</span>
+${isAdmin?`<span><button class="edit" onclick="editMenu(${i})">Edit</button><button class="abu" onclick="hapusMenu(${i})">Hapus</button></span>`:""}</div>`).join("")||"Belum ada menu"}
+async function simpanMenu(){if(!hanyaAdmin())return;
 if(!menuNama.value||!menuHarga.value)return alert("Isi nama dan harga menu");
 let d={nama:menuNama.value.trim(),harga:+menuHarga.value};
 if(editMenuIdx>=0)menus[editMenuIdx]=d;else menus.push(d);
 editMenuIdx=-1;menuNama.value="";menuHarga.value="";
-await db.collection("pengaturan").doc("menu").set({items:menus});
-}
-function editMenu(i){
-if(!hanyaAdmin())return;
-editMenuIdx=i;menuNama.value=menus[i].nama;menuHarga.value=menus[i].harga;ke("cafeBox");
-}
-async function hapusMenu(i){
-if(!hanyaAdmin())return;
-if(!confirm("Hapus menu "+menus[i].nama+"?"))return;
-menus.splice(i,1);
-await db.collection("pengaturan").doc("menu").set({items:menus});
-}
-async function editUnit(i){
-if(!hanyaAdmin())return;
-let u=units[i-1];
+await db.collection("pengaturan").doc("menu").set({items:menus})}
+function editMenu(i){if(!hanyaAdmin())return;editMenuIdx=i;menuNama.value=menus[i].nama;menuHarga.value=menus[i].harga;ke("cafeBox")}
+async function hapusMenu(i){if(!hanyaAdmin()||!confirm("Hapus menu "+menus[i].nama+"?"))return;
+menus.splice(i,1);await db.collection("pengaturan").doc("menu").set({items:menus})}
+async function editUnit(i){if(!hanyaAdmin())return;let u=units[i-1];
 let ps=prompt("Pilihan PS untuk TV "+i+" (PS3/PS4/PS5):",u.ps);if(!ps)return;
 let tarif=prompt("Tarif per jam TV "+i+":",u.tarif);if(!tarif)return;
 let ruang=prompt("Nama ruangan TV "+i+":",u.ruang||"Ruang Utama");if(ruang===null)return;
 units[i-1]={ps:ps.toUpperCase(),tarif:+tarif,ruang:ruang||"Ruang Utama"};
-await db.collection("pengaturan").doc("unit").set({items:units});
-}
-async function togglePerawatan(i){
-if(!hanyaAdmin())return;
-if(sesi[i])return alert("TV sedang main, stop dulu baru perawatan");
+await db.collection("pengaturan").doc("unit").set({items:units})}
+async function togglePerawatan(i){if(!hanyaAdmin())return;
+if(sesi[i])return alert("TV sedang main, stop dulu");
 perawatan[i-1]=!perawatan[i-1];
-await db.collection("pengaturan").doc("perawatan").set({items:perawatan});
-}
-function pilih(i){dipilih=i;gambar();}
-function opsiDurasi(tarif){
-return `<option value="0">Bebas</option>
-<option value="-3">🎁 FREE 3 Menit - Rp0</option>
-<option value="60">Paket 1 Jam - ${rp(tarif)}</option>
-<option value="120">Paket 2 Jam - ${rp(tarif*2)}</option>
-<option value="180">Paket 3 Jam - ${rp(tarif*3)}</option>
-<option value="240">Paket 4 Jam - ${rp(tarif*4)}</option>
-<option value="300">Paket 5 Jam - ${rp(tarif*5)}</option>`;
-}
-function opsiMetode(){
-return `<option value="Cash">💵 Cash</option>
-<option value="QRIS">📱 QRIS</option>`;
-}
+await db.collection("pengaturan").doc("perawatan").set({items:perawatan})}
+function pilih(i){dipilih=i;gambar()}
+const opsiDurasi=t=>`<option value="0">Bebas</option><option value="-3">🎁 FREE 3 Menit - Rp0</option>
+${[60,120,180,240,300].map(m=>`<option value="${m}">Paket ${m/60} Jam - ${rp(t*m/60)}</option>`).join("")}`;
+const opsiMetode=()=>`<option value="Cash">💵 Cash</option><option value="QRIS">📱 QRIS</option>`;
+const opsiCafe=()=>menus.map((m,mi)=>`<option value="${mi}">${esc(m.nama)} - ${rp(m.harga)}</option>`).join("");
 function gambar(){
 let q=(document.getElementById("cari")?.value||"").toLowerCase();
 grid.innerHTML=units.map((u,idx)=>{
 let i=idx+1,s=sesi[i],on=!!s,rawat=!!perawatan[idx];
-let ps=on?(s.ps||u.ps):u.ps, tarif=on?(s.tarif||u.tarif):u.tarif;
-let ruang=on?(s.ruang||u.ruang||""): (u.ruang||"");
-let pelanggan=on?(s.pelanggan||""):"";
-let teks=("tv "+i+" "+ps+" "+ruang+" "+pelanggan).toLowerCase();
-if(q&&!teks.includes(q))return "";
+let ps=on?(s.ps||u.ps):u.ps,tarif=on?(s.tarif||u.tarif):u.tarif;
+let ruang=on?(s.ruang||u.ruang||""):(u.ruang||""),pelanggan=on?(s.pelanggan||""):"";
+if(q&&!("tv "+i+" "+ps+" "+ruang+" "+pelanggan).toLowerCase().includes(q))return "";
 return `<div class="card ${on?"on":""} ${rawat?"rawat":""} ${dipilih==i?"pilih":""}" id="card${i}" onclick="pilih(${i})">
 <div class="foto">🎮</div>
 <span class="status">${rawat?"🛠 PERAWATAN":on?(s.pauseMulai?"⏸ ISTIRAHAT":"● "+(labelSesi(s)||"BERLANGSUNG").toUpperCase()):"○ SIAP"}</span>
 <div style="margin-top:8px"><b style="font-size:18px">TV ${i} • ${esc(ps)}</b>
 ${isAdmin?`<button class="edit" onclick="event.stopPropagation();editUnit(${i})">✏️</button>`:""}<br>
 <small>${esc(ruang)} • ${rp(tarif)}/jam</small>
-${pelanggan?`<br>👤 <b>${esc(pelanggan)}</b>`:""}
-${on?`<br><small>${labelMetode(s.metode)}</small>`:""}</div>
-<div class="timer" id="t${i}">00:00:00</div>
-<div id="b${i}"></div>
-${on?(s.cafe||[]).map((c,ci)=>`<div class="item"><span>${esc(c.nama)} x${c.qty}</span>
-<span>${rp(c.harga*c.qty)} <button class="abu" onclick="event.stopPropagation();kurangCafe(${i},${ci})">-</button></span></div>`).join(""):""}
-${on?`<select id="cafe${i}" onclick="event.stopPropagation()">${menus.map((m,mi)=>`<option value="${mi}">${esc(m.nama)} - ${rp(m.harga)}</option>`).join("")}</select>
+${pelanggan?`<br>👤 <b>${esc(pelanggan)}</b>`:""}${on?`<br><small>${labelMetode(s.metode)}</small>`:""}</div>
+<div class="timer" id="t${i}">00:00:00</div><div id="b${i}"></div>
+${on?(s.cafe||[]).map((c,ci)=>`<div class="item"><span>${esc(c.nama)} x${c.qty}</span><span>${rp(c.harga*c.qty)} <button class="abu" onclick="event.stopPropagation();kurangCafe(${i},${ci})">-</button></span></div>`).join(""):""}
+${on?`<select id="cafe${i}" onclick="event.stopPropagation()">${opsiCafe()}</select>
 <button class="hijau" onclick="event.stopPropagation();tambahCafe(${i},'cafe${i}')">+ Cafe</button><br>`
 :rawat?(isAdmin?`<br><button class="kuning" onclick="event.stopPropagation();togglePerawatan(${i})">Selesai Perawatan</button>`:"")
 :`<input id="nama${i}" placeholder="Nama pelanggan" onclick="event.stopPropagation()" style="width:100%">
@@ -647,14 +360,12 @@ ${on?`<select id="cafe${i}" onclick="event.stopPropagation()">${menus.map((m,mi)
 ${rawat?"":`<br><button class="${on?"stop":""}" onclick="event.stopPropagation();toggle(${i})">${on?"STOP":"▶ MULAI"}</button>
 ${on?`<button class="kuning" onclick="event.stopPropagation();togglePause(${i})">${s.pauseMulai?"▶ Lanjut":"⏸ Istirahat"}</button>
 <button class="abu" onclick="event.stopPropagation();pindahTV(${i})">🔀 Pindah</button>`:""}`}
-</div>`;}).join("")||"<p>Tidak ada TV yang cocok</p>";
-gambarDetail();updateStats();
-}
+</div>`}).join("")||"<p>Tidak ada TV yang cocok</p>";
+gambarDetail();updateStats()}
 function gambarDetail(){
 let i=dipilih,u=units[i-1];if(!u)return;
 let s=sesi[i],on=!!s,rawat=!!perawatan[i-1];
-let ps=on?(s.ps||u.ps):u.ps, tarif=on?(s.tarif||u.tarif):u.tarif;
-let ruang=on?(s.ruang||u.ruang||""):(u.ruang||"");
+let ps=on?(s.ps||u.ps):u.ps,tarif=on?(s.tarif||u.tarif):u.tarif,ruang=on?(s.ruang||u.ruang||""):(u.ruang||"");
 detail.innerHTML=`<h3 style="margin-top:0">📺 Detail TV ${i}</h3>
 <div class="foto" style="margin:0 0 10px;border-radius:14px">🎮</div>
 <div class="baris"><span>Unit</span><b>${esc(ps)}</b></div>
@@ -662,12 +373,10 @@ detail.innerHTML=`<h3 style="margin-top:0">📺 Detail TV ${i}</h3>
 <div class="baris"><span>Pelanggan</span><b>${esc(on?(s.pelanggan||"-"):"-")}</b></div>
 <div class="baris"><span>Status</span><b>${rawat?"Perawatan":on?(s.pauseMulai?"Istirahat":labelSesi(s)||"Berlangsung"):"Siap"}</b></div>
 ${on?`<div class="baris"><span>Pembayaran</span><b>${labelMetode(s.metode)}</b></div>`:""}
-<div class="timer" id="tDetail">00:00:00</div>
-<div id="bDetail" style="text-align:center"></div>
+<div class="timer" id="tDetail">00:00:00</div><div id="bDetail" style="text-align:center"></div>
 ${on?`<h3>☕ Order Cafe</h3>
-${(s.cafe||[]).map((c,ci)=>`<div class="item"><span>${esc(c.nama)} x${c.qty}</span>
-<span>${rp(c.harga*c.qty)} <button class="abu" onclick="kurangCafe(${i},${ci})">-</button></span></div>`).join("")||"<p>Belum ada order</p>"}
-<select id="cafeDetail" style="width:100%">${menus.map((m,mi)=>`<option value="${mi}">${esc(m.nama)} - ${rp(m.harga)}</option>`).join("")}</select>
+${(s.cafe||[]).map((c,ci)=>`<div class="item"><span>${esc(c.nama)} x${c.qty}</span><span>${rp(c.harga*c.qty)} <button class="abu" onclick="kurangCafe(${i},${ci})">-</button></span></div>`).join("")||"<p>Belum ada order</p>"}
+<select id="cafeDetail" style="width:100%">${opsiCafe()}</select>
 <button class="hijau" style="width:100%" onclick="tambahCafe(${i},'cafeDetail')">+ Tambah Cafe</button>
 <button class="kuning" style="width:100%" onclick="togglePause(${i})">${s.pauseMulai?"▶ Lanjut Main":"⏸ Istirahat"}</button>
 <button class="abu" style="width:100%" onclick="pindahTV(${i})">🔀 Pindah TV</button>
@@ -678,169 +387,78 @@ ${(s.cafe||[]).map((c,ci)=>`<div class="item"><span>${esc(c.nama)} x${c.qty}</sp
 <select id="durasiDetail" style="width:100%">${opsiDurasi(tarif)}</select>
 <select id="metodeDetail" style="width:100%">${opsiMetode()}</select>
 <button style="width:100%" onclick="mulaiDariDetail(${i})">▶ MULAI MAIN</button>
-${isAdmin?`<button class="kuning" style="width:100%" onclick="togglePerawatan(${i})">🛠 Set Perawatan</button>`:""}`}`;
-}
-async function tambahCafe(i,idSelect){
-let m=menus[document.getElementById(idSelect).value];if(!m)return;
-let cafe=[...(sesi[i].cafe||[])];
-let ada=cafe.find(c=>c.nama==m.nama);
+${isAdmin?`<button class="kuning" style="width:100%" onclick="togglePerawatan(${i})">🛠 Set Perawatan</button>`:""}`}`}
+async function tambahCafe(i,id){let m=menus[document.getElementById(id).value];if(!m)return;
+let cafe=[...(sesi[i].cafe||[])],ada=cafe.find(c=>c.nama==m.nama);
 if(ada)ada.qty++;else cafe.push({nama:m.nama,harga:m.harga,qty:1});
-await db.collection("sesi").doc(""+i).update({cafe});
-}
-async function kurangCafe(i,ci){
-let cafe=[...(sesi[i].cafe||[])];
+await db.collection("sesi").doc(""+i).update({cafe})}
+async function kurangCafe(i,ci){let cafe=[...(sesi[i].cafe||[])];
 cafe[ci].qty--;if(cafe[ci].qty<1)cafe.splice(ci,1);
-await db.collection("sesi").doc(""+i).update({cafe});
-}
-async function togglePause(i){
-let s=sesi[i];if(!s)return;
-if(!s.pauseMulai){
-await db.collection("sesi").doc(""+i).update({pauseMulai:Date.now()});
-}else{
-let jeda=Date.now()-s.pauseMulai;
-await db.collection("sesi").doc(""+i).update({
-pauseMulai:0,totalPause:(s.totalPause||0)+jeda,
-selesaiPada:s.selesaiPada?s.selesaiPada+jeda:0});
-}
-}
-function durasiMainMs(s){
-let akhir=s.pauseMulai||Date.now();
-return Math.max(0,akhir-s.mulai-(s.totalPause||0));
-}
-function sisaPaketDetik(s){
-if(!s.paketMenit||!s.selesaiPada)return 0;
-let acuan=s.pauseMulai||Date.now();
-return Math.ceil((s.selesaiPada-acuan)/1000);
-}
-function hitungBayar(i,s){
-let tarif=s.tarif||units[i-1].tarif;
+await db.collection("sesi").doc(""+i).update({cafe})}
+async function togglePause(i){let s=sesi[i];if(!s)return;
+if(!s.pauseMulai)await db.collection("sesi").doc(""+i).update({pauseMulai:Date.now()});
+else{let jeda=Date.now()-s.pauseMulai;
+await db.collection("sesi").doc(""+i).update({pauseMulai:0,totalPause:(s.totalPause||0)+jeda,selesaiPada:s.selesaiPada?s.selesaiPada+jeda:0})}}
+const durasiMainMs=s=>Math.max(0,(s.pauseMulai||Date.now())-s.mulai-(s.totalPause||0));
+const sisaPaketDetik=s=>(!s.paketMenit||!s.selesaiPada)?0:Math.ceil((s.selesaiPada-(s.pauseMulai||Date.now()))/1000);
+function hitungBayar(i,s){let tarif=s.tarif||units[i-1].tarif;
 let menit=Math.max(1,Math.ceil(durasiMainMs(s)/60000));
 let billing=s.gratis?0:s.paketMenit?s.paketMenit/60*tarif:menit/60*tarif;
-let cafe=cafeTotal(s);
-return {tarif,menit,billing,cafe,bayar:billing+cafe};
-}
+let cafe=cafeTotal(s);return{tarif,menit,billing,cafe,bayar:billing+cafe}}
 async function selesaikan(i,otomatis){
-let s=sesi[i];if(!s||sedangStop.has(i))return;
-sedangStop.add(i);
-try{
-let h=hitungBayar(i,s);
-let metode;
-if(otomatis){
-bunyi();
-metode=await popupWaktuHabis(i,s,h);
-}else{
-metode=await popupBayar(i,s,h);
-if(!metode){sedangStop.delete(i);return;}
-}
+let s=sesi[i];if(!s||sedangStop.has(i))return;sedangStop.add(i);
+try{let h=hitungBayar(i,s);if(otomatis)bunyi();
+let metode=await popupBayar(i,s,h,otomatis);
+if(!metode){sedangStop.delete(i);return}
 await db.runTransaction(async tx=>{
-let refSesi=db.collection("sesi").doc(""+i);
-let doc=await tx.get(refSesi);
-if(!doc.exists)return;
-let x=doc.data(), hh=hitungBayar(i,x);
-let refTrx=db.collection("transaksi").doc(i+"_"+x.mulai);
-tx.set(refTrx,{tv:i,ps:x.ps||"",ruang:x.ruang||"",pelanggan:x.pelanggan||"",
-tarif:hh.tarif,menit:hh.menit,paketMenit:x.paketMenit||0,gratis:!!x.gratis,
-billing:hh.billing,cafeTotal:hh.cafe,cafe:x.cafe||[],bayar:hh.bayar,metode,
-operator:x.operator||nama,operatorEmail:x.operatorEmail||"",
+let ref=db.collection("sesi").doc(""+i),doc=await tx.get(ref);
+if(!doc.exists)return;let x=doc.data(),hh=hitungBayar(i,x);
+tx.set(db.collection("transaksi").doc(i+"_"+x.mulai),
+{tv:i,ps:x.ps||"",ruang:x.ruang||"",pelanggan:x.pelanggan||"",tarif:hh.tarif,menit:hh.menit,
+paketMenit:x.paketMenit||0,gratis:!!x.gratis,billing:hh.billing,cafeTotal:hh.cafe,cafe:x.cafe||[],
+bayar:hh.bayar,metode,operator:x.operator||nama,operatorEmail:x.operatorEmail||"",
 selesai:Date.now(),otomatis:!!otomatis});
-if(x.operatorEmail){
-let refShift=db.collection("shiftAktif").doc(x.operatorEmail);
-tx.set(refShift,{operator:x.operator||"",email:x.operatorEmail,
-mulai:x.shiftMulai||0,jumlah:naik(1),billing:naik(hh.billing),
-cafe:naik(hh.cafe),total:naik(hh.bayar),
-cash:naik(metode==="QRIS"?0:hh.bayar),
-qris:naik(metode==="QRIS"?hh.bayar:0)},{merge:true});
-}
-tx.delete(refSesi);
-});
-}catch(e){console.log(e);}
-sedangStop.delete(i);
-}
-function cetakStruk(i){
-let s=sesi[i];if(!s)return alert("TV belum main");
+if(x.operatorEmail)tx.set(db.collection("shiftAktif").doc(x.operatorEmail),
+{operator:x.operator||"",email:x.operatorEmail,mulai:x.shiftMulai||0,jumlah:naik(1),
+billing:naik(hh.billing),cafe:naik(hh.cafe),total:naik(hh.bayar),
+cash:naik(metode==="QRIS"?0:hh.bayar),qris:naik(metode==="QRIS"?hh.bayar:0)},{merge:true});
+tx.delete(ref)});
+}catch(e){console.log(e)}
+sedangStop.delete(i)}
+function cetakStruk(i){let s=sesi[i];if(!s)return alert("TV belum main");
 let h=hitungBayar(i,s);
 let cafe=(s.cafe||[]).map(c=>`${c.nama} x${c.qty}  ${rp(c.harga*c.qty)}`).join("\n")||"-";
-struk.textContent=
-`PRISM GAMING STATION
-
-TV ${i} ${s.ps||""} (${s.ruang||""})
-Pelanggan: ${s.pelanggan||"-"}
-${labelSesi(s)||h.menit+" menit"}
-Pembayaran: ${s.metode||"Cash"}
-Operator: ${s.operator||nama}
-
-Billing: ${rp(h.billing)}
-Cafe:
-${cafe}
-
-TOTAL: ${rp(h.bayar)}
-Terima kasih!`;
-window.print();
-}
-function bunyi(){
-try{
-let ctx=new (window.AudioContext||window.webkitAudioContext)();
-[0,250,500].forEach(t=>{
-let o=ctx.createOscillator(),g=ctx.createGain();
+struk.textContent=`PRISM GAMING STATION\n\nTV ${i} ${s.ps||""} (${s.ruang||""})\nPelanggan: ${s.pelanggan||"-"}\n${labelSesi(s)||h.menit+" menit"}\nPembayaran: ${s.metode||"Cash"}\nOperator: ${s.operator||nama}\n\nBilling: ${rp(h.billing)}\nCafe:\n${cafe}\n\nTOTAL: ${rp(h.bayar)}\nTerima kasih!`;
+window.print()}
+function bunyi(){try{let ctx=new(window.AudioContext||window.webkitAudioContext)();
+[0,250,500].forEach(t=>{let o=ctx.createOscillator(),g=ctx.createGain();
 o.frequency.value=880;o.connect(g);g.connect(ctx.destination);
-o.start(ctx.currentTime+t/1000);o.stop(ctx.currentTime+t/1000+.18);
-});
-}catch(e){}
-}
+o.start(ctx.currentTime+t/1000);o.stop(ctx.currentTime+t/1000+.18)})}catch(e){}}
 async function mulaiSesi(i,pilihan,pelanggan,metode){
 if(perawatan[i-1])return alert("TV sedang perawatan");
-let gratis=pilihan<0, paketMenit=Math.abs(pilihan);
-let mulai=Date.now();
-await db.collection("sesi").doc(""+i).set({
-mulai,operator:nama,operatorEmail:emailLogin,shiftMulai,
-ps:units[i-1].ps,tarif:units[i-1].tarif,
-ruang:units[i-1].ruang||"Ruang Utama",pelanggan:pelanggan||"",
-metode:metode==="QRIS"?"QRIS":"Cash",cafe:[],
-paketMenit,gratis,pauseMulai:0,totalPause:0,
-selesaiPada:paketMenit?mulai+paketMenit*60000:0});
-}
-async function mulaiDariDetail(i){
-await mulaiSesi(i,+durasiDetail.value,namaDetail.value.trim(),metodeDetail.value);
-}
-async function toggle(i){
-dipilih=i;
-if(!sesi[i]){
-let pilihan=+document.getElementById("durasi"+i).value;
-let pelanggan=document.getElementById("nama"+i).value.trim();
-let metode=document.getElementById("metode"+i).value;
-await mulaiSesi(i,pilihan,pelanggan,metode);
-}else{
-await selesaikan(i,false);
-}
-}
-setInterval(()=>{
-units.forEach((u,idx)=>{
-let i=idx+1,s=sesi[i];
-let el=document.getElementById("t"+i);
-let tarif=s?(s.tarif||u.tarif):u.tarif, billing=0, teksTimer="00:00:00";
-if(s){
-if(s.paketMenit&&s.selesaiPada){
-let sisa=sisaPaketDetik(s);
-teksTimer=fmt(sisa);
+let gratis=pilihan<0,paketMenit=Math.abs(pilihan),mulai=Date.now();
+await db.collection("sesi").doc(""+i).set({mulai,operator:nama,operatorEmail:emailLogin,shiftMulai,
+ps:units[i-1].ps,tarif:units[i-1].tarif,ruang:units[i-1].ruang||"Ruang Utama",
+pelanggan:pelanggan||"",metode:metode==="QRIS"?"QRIS":"Cash",cafe:[],paketMenit,gratis,
+pauseMulai:0,totalPause:0,selesaiPada:paketMenit?mulai+paketMenit*60000:0})}
+async function mulaiDariDetail(i){await mulaiSesi(i,+durasiDetail.value,namaDetail.value.trim(),metodeDetail.value)}
+async function toggle(i){dipilih=i;
+if(!sesi[i])await mulaiSesi(i,+document.getElementById("durasi"+i).value,
+document.getElementById("nama"+i).value.trim(),document.getElementById("metode"+i).value);
+else await selesaikan(i,false)}
+setInterval(()=>{units.forEach((u,idx)=>{
+let i=idx+1,s=sesi[i],el=document.getElementById("t"+i);
+let tarif=s?(s.tarif||u.tarif):u.tarif,billing=0,teks="00:00:00";
+if(s){if(s.paketMenit&&s.selesaiPada){let sisa=sisaPaketDetik(s);teks=fmt(sisa);
 billing=s.gratis?0:s.paketMenit/60*tarif;
 document.getElementById("card"+i)?.classList.toggle("warn",sisa<=300&&sisa>0&&!s.pauseMulai);
-if(sisa<=0&&!s.pauseMulai)selesaikan(i,true);
-}else{
-let d=Math.floor(durasiMainMs(s)/1000);
-teksTimer=fmt(d);
-billing=d/3600*tarif;
-}
-}
-if(el)el.textContent=teksTimer;
+if(sisa<=0&&!s.pauseMulai)selesaikan(i,true)}
+else{let d=Math.floor(durasiMainMs(s)/1000);teks=fmt(d);billing=d/3600*tarif}}
+if(el)el.textContent=teks;
 let b=document.getElementById("b"+i);
-if(b&&s)b.innerHTML=`Billing ${rp(billing)}<br>Cafe ${rp(cafeTotal(s))}<br>
-<span class="total">TOTAL ${rp(billing+cafeTotal(s))}</span>`;
-if(i===dipilih){
-let td=document.getElementById("tDetail"),bd=document.getElementById("bDetail");
-if(td)td.textContent=teksTimer;
-if(bd)bd.innerHTML=s?`Billing ${rp(billing)} • Cafe ${rp(cafeTotal(s))}<br>
-<span class="total">TOTAL ${rp(billing+cafeTotal(s))}</span>`:"";
-}
-});
-},1000);
+if(b&&s)b.innerHTML=`Billing ${rp(billing)}<br>Cafe ${rp(cafeTotal(s))}<br><span class="total">TOTAL ${rp(billing+cafeTotal(s))}</span>`;
+if(i===dipilih){let td=document.getElementById("tDetail"),bd=document.getElementById("bDetail");
+if(td)td.textContent=teks;
+if(bd)bd.innerHTML=s?`Billing ${rp(billing)} • Cafe ${rp(cafeTotal(s))}<br><span class="total">TOTAL ${rp(billing+cafeTotal(s))}</span>`:""}
+})},1000);
 </script></body></html>
