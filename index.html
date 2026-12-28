@@ -138,7 +138,7 @@ U("PS3",5000,"Ruang Utama"),U("PS3",5000,"Ruang Utama"),U("PS3",5000,"Ruang Utam
 const DEFAULT_MENU=[{nama:"Indomie Goreng",harga:10000},{nama:"Indomie Rebus",harga:10000},{nama:"Kopi",harga:5000},{nama:"Es Teh",harga:5000},{nama:"Air Mineral",harga:3000}];
 const DEFAULT_RUNNING="🎮 SELAMAT DATANG DI PRISM GAMING STATION • PAKET 1 JAM MULAI Rp5.000 • 🎁 FREE 3 MENIT • ☕ INDOMIE + ES TEH READY • ";
 let sesi={},nama="",emailLogin="",isAdmin=false,units=DEFAULT_UNIT,menus=DEFAULT_MENU,perawatan=[],editMenuIdx=-1;
-let dengarSudah=false,dipilih=1,orderCafeHariIni=0,shiftMulai=0,sedangStop=new Set();
+let dengarSudah=false,dipilih=1,orderCafeHariIni=0,shiftMulai=0,sedangStop=new Set(),keranjang={};
 const rp=n=>"Rp"+Math.round(n).toLocaleString("id-ID");
 const jam=t=>new Date(t).toLocaleString("id-ID",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});
 const cafeTotal=s=>(s.cafe||[]).reduce((a,b)=>a+b.harga*b.qty,0);
@@ -334,7 +334,6 @@ function pilih(i){dipilih=i;gambar()}
 const opsiDurasi=t=>`<option value="0">Bebas</option><option value="-3">🎁 FREE 3 Menit - Rp0</option>
 ${[60,120,180,240,300].map(m=>`<option value="${m}">Paket ${m/60} Jam - ${rp(t*m/60)}</option>`).join("")}`;
 const opsiMetode=()=>`<option value="Cash">💵 Cash</option><option value="QRIS">📱 QRIS</option>`;
-const opsiCafe=()=>menus.map((m,mi)=>`<option value="${mi}">${esc(m.nama)} - ${rp(m.harga)}</option>`).join("");
 function gambar(){
 let q=(document.getElementById("cari")?.value||"").toLowerCase();
 grid.innerHTML=units.map((u,idx)=>{
@@ -351,8 +350,7 @@ ${isAdmin?`<button class="edit" onclick="event.stopPropagation();editUnit(${i})"
 ${pelanggan?`<br>👤 <b>${esc(pelanggan)}</b>`:""}${on?`<br><small>${labelMetode(s.metode)}</small>`:""}</div>
 <div class="timer" id="t${i}">00:00:00</div><div id="b${i}"></div>
 ${on?(s.cafe||[]).map((c,ci)=>`<div class="item"><span>${esc(c.nama)} x${c.qty}</span><span>${rp(c.harga*c.qty)} <button class="abu" onclick="event.stopPropagation();kurangCafe(${i},${ci})">-</button></span></div>`).join(""):""}
-${on?`<select id="cafe${i}" onclick="event.stopPropagation()">${opsiCafe()}</select>
-<button class="hijau" onclick="event.stopPropagation();tambahCafe(${i},'cafe${i}')">+ Cafe</button><br>`
+${on?`<button class="hijau" onclick="event.stopPropagation();bukaCafe(${i})">☕ Cafe</button><br>`
 :rawat?(isAdmin?`<br><button class="kuning" onclick="event.stopPropagation();togglePerawatan(${i})">Selesai Perawatan</button>`:"")
 :`<input id="nama${i}" placeholder="Nama pelanggan" onclick="event.stopPropagation()" style="width:100%">
 <select id="durasi${i}" onclick="event.stopPropagation()">${opsiDurasi(tarif)}</select>
@@ -376,8 +374,7 @@ ${on?`<div class="baris"><span>Pembayaran</span><b>${labelMetode(s.metode)}</b><
 <div class="timer" id="tDetail">00:00:00</div><div id="bDetail" style="text-align:center"></div>
 ${on?`<h3>☕ Order Cafe</h3>
 ${(s.cafe||[]).map((c,ci)=>`<div class="item"><span>${esc(c.nama)} x${c.qty}</span><span>${rp(c.harga*c.qty)} <button class="abu" onclick="kurangCafe(${i},${ci})">-</button></span></div>`).join("")||"<p>Belum ada order</p>"}
-<select id="cafeDetail" style="width:100%">${opsiCafe()}</select>
-<button class="hijau" style="width:100%" onclick="tambahCafe(${i},'cafeDetail')">+ Tambah Cafe</button>
+<button class="hijau" style="width:100%" onclick="bukaCafe(${i})">☕ Tambah Cafe</button>
 <button class="kuning" style="width:100%" onclick="togglePause(${i})">${s.pauseMulai?"▶ Lanjut Main":"⏸ Istirahat"}</button>
 <button class="abu" style="width:100%" onclick="pindahTV(${i})">🔀 Pindah TV</button>
 <button class="abu" style="width:100%" onclick="cetakStruk(${i})">🧾 Cetak Struk</button>
@@ -388,10 +385,36 @@ ${(s.cafe||[]).map((c,ci)=>`<div class="item"><span>${esc(c.nama)} x${c.qty}</sp
 <select id="metodeDetail" style="width:100%">${opsiMetode()}</select>
 <button style="width:100%" onclick="mulaiDariDetail(${i})">▶ MULAI MAIN</button>
 ${isAdmin?`<button class="kuning" style="width:100%" onclick="togglePerawatan(${i})">🛠 Set Perawatan</button>`:""}`}`}
-async function tambahCafe(i,id){let m=menus[document.getElementById(id).value];if(!m)return;
-let cafe=[...(sesi[i].cafe||[])],ada=cafe.find(c=>c.nama==m.nama);
-if(ada)ada.qty++;else cafe.push({nama:m.nama,harga:m.harga,qty:1});
-await db.collection("sesi").doc(""+i).update({cafe})}
+function bukaCafe(i){keranjang={};gambarPopupCafe(i)}
+function ubahKeranjang(i,idx,d){
+keranjang[idx]=Math.max(0,(keranjang[idx]||0)+d);
+if(!keranjang[idx])delete keranjang[idx];
+gambarPopupCafe(i)}
+function gambarPopupCafe(i){
+let total=Object.entries(keranjang).reduce((a,[idx,q])=>a+menus[idx].harga*q,0);
+popupIsi.innerHTML=`<div class="popup-ikon">☕</div><h2>Menu Cafe</h2>
+<div class="popup-operator">📺 TV ${i}</div>
+<div class="popup-waktu">Pilih dulu, masuk keranjang.<br>Belum masuk tagihan sebelum klik OK.</div>
+<div style="margin:14px 0;text-align:left">
+${menus.map((m,idx)=>`<div class="item"><span>${esc(m.nama)}<br><small>${rp(m.harga)}</small></span>
+<span><button class="abu" onclick="ubahKeranjang(${i},${idx},-1)">−</button>
+<b style="display:inline-block;min-width:26px;text-align:center">${keranjang[idx]||0}</b>
+<button class="hijau" onclick="ubahKeranjang(${i},${idx},1)">+</button></span></div>`).join("")}
+</div>
+<div class="popup-total"><small>🛒 TOTAL KERANJANG</small><b>${rp(total)}</b></div>
+<div class="popup-tombol">
+<button class="abu" onclick="tutupPopup()">Batal</button>
+<button class="hijau" onclick="okCafe(${i})">✅ OK, Tambahkan</button>
+</div>`;
+popupShift.classList.add("tampil")}
+async function okCafe(i){
+let isi=Object.entries(keranjang);
+if(!isi.length)return alert("Keranjangnya masih kosong met");
+let cafe=[...(sesi[i].cafe||[])];
+isi.forEach(([idx,q])=>{let m=menus[idx],ada=cafe.find(c=>c.nama==m.nama);
+if(ada)ada.qty+=q;else cafe.push({nama:m.nama,harga:m.harga,qty:q})});
+await db.collection("sesi").doc(""+i).update({cafe});
+keranjang={};tutupPopup()}
 async function kurangCafe(i,ci){let cafe=[...(sesi[i].cafe||[])];
 cafe[ci].qty--;if(cafe[ci].qty<1)cafe.splice(ci,1);
 await db.collection("sesi").doc(""+i).update({cafe})}
